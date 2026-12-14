@@ -1,0 +1,7 @@
+{% load ui %}
+<a class="tile" href="{{ cell.get_absolute_url }}">
+  <div class="tile-title">{{ cell.name }}</div>
+  <div class="tile-meta">{% icon "user" %} {{ cell.leader.full_name|default:"No leader yet" }}</div>
+  <div class="tile-meta">{% icon "book-open" %} {{ cell.bible_teacher.full_name|default:"No Bible class teacher yet" }}</div>
+  <div class="tile-foot"><span class="badge">{{ cell.member_count }} member{{ cell.member_count|pluralize }}</span></div>
+</a>

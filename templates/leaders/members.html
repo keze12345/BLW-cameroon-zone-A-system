@@ -1,0 +1,81 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}My Members · {{ brand.name }}{% endblock %}
+{% block page_title %}My Members{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>My Members</h1>
+    <p class="muted">{{ total }} member{{ total|pluralize }} under your leadership</p>
+  </div>
+  <div class="actions"><input type="search" id="member-search" placeholder="Search name or phone"></div>
+</div>
+
+<div class="actions">
+  {% for title, blocks in groups %}{% for b in blocks %}
+  <a class="btn btn-ghost btn-sm" href="#{{ b.kind }}-{{ b.unit.pk }}">{{ b.unit.name }} ({{ b.members|length }})</a>
+  {% endfor %}{% endfor %}
+</div>
+
+{% for title, blocks in groups %}
+<h2 class="section-title">{{ title }}</h2>
+{% for b in blocks %}
+<section class="card section-gap" id="{{ b.kind }}-{{ b.unit.pk }}">
+  <div class="structure-head">
+    <div>
+      <h3>{{ b.unit.name }}</h3>
+      {% if b.parent %}<span class="badge">Senior cell: {{ b.parent.name }}</span>{% endif %}
+    </div>
+    <a class="btn btn-primary btn-sm" href="{% url 'leaders:new' b.kind b.unit.pk %}">{% icon "user-plus" %} New member</a>
+  </div>
+
+  <div class="register-wrap">
+    <table class="register">
+      <thead><tr><th>#</th><th>Name</th><th>Gender</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for m in b.members %}
+        <tr data-member>
+          <td>{{ forloop.counter }}</td>
+          <td><div class="person-line">{% include "people/_avatar.html" with person=m %}<strong>{{ m.full_name }}</strong></div></td>
+          <td>{{ m.get_gender_display|default:"—" }}</td>
+          <td>{% if m.phone %}<a href="tel:{{ m.phone }}">{{ m.phone }}</a>{% else %}—{% endif %}</td>
+          <td>{% include "people/_status_badge.html" with person=m %}</td>
+          <td>
+            <div class="row-actions">
+              <a href="{% url 'leaders:edit' m.pk %}">Edit</a>
+              <a href="{% url 'partnership:add' %}?person={{ m.pk }}">Partnership</a>
+              <a href="{% url 'messaging:compose' %}?person={{ m.pk }}">Message</a>
+              <form method="post" action="{% url 'leaders:remove' b.kind b.unit.pk m.pk %}" onsubmit="return confirm('Remove this person from the list?')">
+                {% csrf_token %}<button class="link-danger" type="submit">Remove</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="muted">No members yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form method="post" action="{% url 'leaders:add' b.kind b.unit.pk %}" class="actions">
+    {% csrf_token %}
+    <select name="person" required>
+      <option value="">Add an existing person…</option>
+      {% for p in b.available %}<option value="{{ p.pk }}">{{ p.full_name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">Add</button>
+  </form>
+</section>
+{% endfor %}
+{% endfor %}
+
+<script>
+document.getElementById("member-search").addEventListener("input", function () {
+  var q = this.value.toLowerCase();
+  document.querySelectorAll("[data-member]").forEach(function (row) {
+    row.hidden = row.textContent.toLowerCase().indexOf(q) === -1;
+  });
+});
+</script>
+{% endblock %}

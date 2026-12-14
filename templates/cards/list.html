@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% block title %}Member Cards · {{ brand.name }}{% endblock %}
+{% block page_title %}Member Cards{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Member Cards</h1></div>
+<form method="get" class="actions">
+  <select name="unit">
+    <option value="">All members</option>
+    <optgroup label="Cells">{% for c in cells %}<option value="cell:{{ c.pk }}">{{ c.name }}</option>{% endfor %}</optgroup>
+    <optgroup label="Departments">{% for d in departments %}<option value="department:{{ d.pk }}">{{ d.name }}</option>{% endfor %}</optgroup>
+  </select>
+  <input type="search" name="q" value="{{ q }}" placeholder="Name">
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+
+<form method="post" action="{% url 'cards:print' %}" id="print-form" class="card section-gap register-wrap">
+  {% csrf_token %}
+  <button class="btn btn-primary" type="submit">Print selected</button>
+  <table class="register">
+    <thead><tr><th><input type="checkbox" id="all"></th><th>Name</th><th>Photo</th><th>Card</th><th></th></tr></thead>
+    <tbody>
+      {% for p in people %}
+      <tr>
+        <td><input type="checkbox" name="person" value="{{ p.pk }}"></td>
+        <td><a href="{{ p.get_absolute_url }}">{{ p.full_name }}</a></td>
+        <td>{% if p.photo %}Yes{% else %}<span class="muted">Initials</span>{% endif %}</td>
+        <td>{% if p.badge %}<span class="badge">Created</span>{% else %}—{% endif %}</td>
+        <td>{% if p.badge %}<button class="link-danger" type="submit" form="reissue-{{ p.pk }}">Reissue</button>{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="muted">No one found.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</form>
+{% for p in people %}{% if p.badge %}
+<form method="post" action="{% url 'cards:reissue' p.pk %}" id="reissue-{{ p.pk }}" onsubmit="return confirm('The old card will stop working. Continue?')">{% csrf_token %}</form>
+{% endif %}{% endfor %}
+{{ unit|json_script:"unit" }}
+<script>
+document.querySelector("[name=unit]").value = JSON.parse(document.getElementById("unit").textContent);
+document.getElementById("all").addEventListener("change", function () {
+  var on = this.checked;
+  document.querySelectorAll("[name=person]").forEach(function (box) { box.checked = on; });
+});
+</script>
+{% endblock %}

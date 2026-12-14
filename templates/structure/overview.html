@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Cells · {{ brand.name }}{% endblock %}
+{% block page_title %}Cells{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>Church structure</h1>
+    <p class="muted">{{ senior_cells|length }} senior cell{{ senior_cells|length|pluralize }} · {{ cell_total }} cell{{ cell_total|pluralize }} · {{ departments|length }} department{{ departments|length|pluralize }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'structure:senior_cell_add' %}">{% icon "plus" %} Senior cell</a>
+    <a class="btn btn-primary" href="{% url 'structure:cell_add' %}">{% icon "plus" %} Cell</a>
+  </div>
+</div>
+
+<h2 class="section-title">Cells</h2>
+{% for sc in senior_cells %}
+<section class="card structure-card">
+  <div class="structure-head">
+    <div>
+      <h3>{{ sc.name }}</h3>
+      {% include "structure/_person_line.html" with label="Senior cell leader" person=sc.leader %}
+    </div>
+    <div class="actions">
+      <a class="btn btn-ghost btn-sm" href="{% url 'structure:senior_cell_edit' sc.pk %}">{% icon "edit" %} Edit</a>
+      <form method="post" action="{% url 'structure:archive' 'senior-cell' sc.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-ghost btn-sm" type="submit">{% icon "archive" %} Archive</button>
+      </form>
+    </div>
+  </div>
+  {% if sc.active_cells %}
+  <div class="tile-grid">
+    {% for cell in sc.active_cells %}{% include "structure/_cell_tile.html" %}{% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No cells under this senior cell yet.</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if loose_cells %}
+<section class="card structure-card">
+  <div class="structure-head">
+    <div>
+      <h3>Cells without an active senior cell</h3>
+      <p class="muted">Edit a cell to place it under a senior cell.</p>
+    </div>
+  </div>
+  <div class="tile-grid">
+    {% for cell in loose_cells %}{% include "structure/_cell_tile.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not senior_cells and not loose_cells %}
+<div class="card empty">
+  <div class="empty-icon">{% icon "layers" %}</div>
+  <h3>No cells yet</h3>
+  <p class="muted">Create a senior cell first, then add cells under it. You can also create cells on their own and place them later.</p>
+  <a class="btn btn-primary" href="{% url 'structure:senior_cell_add' %}">{% icon "plus" %} Create a senior cell</a>
+</div>
+{% endif %}
+
+{% endblock %}

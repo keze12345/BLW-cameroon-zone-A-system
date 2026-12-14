@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% block title %}Count sheet · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'finance:counts' %}">← Count sheets</a></p>
+<div class="page-header"><h1>{% if sheet %}Count sheet (draft){% else %}New count sheet{% endif %}</h1></div>
+<form method="post" class="card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for f in form.visible_fields %}{% if f.name in "service date counter_one counter_two method" %}
+  <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>
+  {% endif %}{% endfor %}
+
+  <h2 class="card-title">Amounts counted (FCFA)</h2>
+  {% for cat, slots in form.rows %}
+  <div class="field">
+    <strong>{{ cat.name }}</strong>
+    {% for amt, pur in slots %}
+    <div class="actions">{{ amt }}{% if pur %}{{ pur }}{% endif %}</div>
+    {{ amt.errors }}{% if pur %}{{ pur.errors }}{% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+
+  <div class="actions">
+    <button class="btn btn-ghost" type="submit">Save draft</button>
+    <button class="btn btn-primary" type="submit" name="post" value="1"
+            onclick="return confirm('Post this count? It cannot be edited afterwards.')">Save and post</button>
+  </div>
+</form>
+{% if sheet %}
+<form method="post" action="{% url 'finance:count_discard' sheet.pk %}" class="section-gap"
+      onsubmit="return confirm('Discard this draft?')">{% csrf_token %}
+  <button class="btn btn-ghost" type="submit">Discard draft</button>
+</form>
+{% endif %}
+{% endblock %}

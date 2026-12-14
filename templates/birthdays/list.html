@@ -1,0 +1,40 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Birthdays · {{ brand.name }}{% endblock %}
+{% block page_title %}Birthdays{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>Birthdays</h1>
+    <p class="muted">Celebrate your people. Tap "Send wish" to open WhatsApp with a message ready to send.</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">Next 7 days{% if today_count %} <span class="badge ok">{{ today_count }} today</span>{% endif %}</h2>
+  </div>
+  {% if upcoming %}
+    {% include "birthdays/_table.html" with items=upcoming %}
+  {% else %}
+    <p class="muted" style="padding: var(--space-4)">No birthdays in the next 7 days.</p>
+  {% endif %}
+</section>
+
+<section class="card section-gap">
+  <div class="card-head">
+    <h2 class="card-title">{{ month_name }} {{ year }}</h2>
+    <form method="get" class="filters">
+      <select name="month" onchange="this.form.submit()">
+        {% for n, name in months %}<option value="{{ n }}" {% if n == month %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn" type="submit">Show</button></noscript>
+    </form>
+  </div>
+  {% if month_items %}
+    {% include "birthdays/_table.html" with items=month_items %}
+  {% else %}
+    <p class="muted" style="padding: var(--space-4)">No birthdays recorded for {{ month_name }}. Dates come from each person's date of birth.</p>
+  {% endif %}
+</section>
+{% endblock %}

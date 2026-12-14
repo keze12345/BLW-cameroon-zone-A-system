@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ service }}{% endblock %}
+{% block page_title %}Attendance report{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'attendance:home' %}">← Attendance</a></p>
+<div class="page-header page-header-row">
+  <h1>{{ service }}</h1>
+  {% if absentee_link %}<a class="btn btn-ghost" href="{{ absentee_link }}">Message all absentees</a>{% endif %}
+</div>
+<div class="stats">
+  <div class="stat"><div class="muted">Present</div><div class="kpi">{{ present }}</div></div>
+  <div class="stat"><div class="muted">Absent</div><div class="kpi">{{ absent|length }}</div></div>
+  <div class="stat"><div class="muted">First-timers</div><div class="kpi">{{ first_timers|length }}</div></div>
+  <div class="stat"><div class="muted">Scanned</div><div class="kpi">{{ scanned }}</div></div>
+</div>
+{% for title, groups in sections %}
+<h2 class="section-title">{{ title }}</h2>
+{% for g in groups %}
+<details class="card section-gap">
+  <summary>{{ g.name }}{% if g.subtitle %} <small class="muted">{{ g.subtitle }}</small>{% endif %} — {{ g.here|length }} of {{ g.total }} ({{ g.pct }}%)</summary>
+  <div class="bar"><span style="width: {{ g.pct }}%"></span></div>
+  <div class="dash-grid section-gap">
+    <div><strong>Present</strong><ul>{% for p in g.here %}<li>{{ p.full_name }}</li>{% empty %}<li class="muted">Nobody</li>{% endfor %}</ul></div>
+    <div><strong>Absent</strong><ul>{% for p in g.missing %}<li>{{ p.full_name }}</li>{% empty %}<li class="muted">Nobody</li>{% endfor %}</ul></div>
+  </div>
+  {% if g.link %}<a class="btn btn-ghost btn-sm" href="{{ g.link }}">Message these absentees</a>{% endif %}
+</details>
+{% empty %}<p class="muted">None yet.</p>{% endfor %}
+{% endfor %}
+{% endblock %}

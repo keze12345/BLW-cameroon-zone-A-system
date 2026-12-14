@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% block title %}Check-in · {{ brand.name }}{% endblock %}
+{% block page_title %}Check-in desk{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ count }} present</h1>
+  <p class="muted">{{ service|default:"No service is open." }}</p>
+</div>
+<form method="get" class="actions">
+  <input type="search" name="q" value="{{ q }}" placeholder="Name or phone" autofocus>
+  <button class="btn btn-primary" type="submit">Search</button>
+</form>
+{% if q %}
+<div class="card section-gap register-wrap">
+  <table class="register">
+    {% for p, here in matches %}
+    <tr>
+      <td><div class="person-line">{% include "people/_avatar.html" with person=p %}<strong>{{ p.full_name }}</strong></div></td>
+      <td>
+        {% if here %}<span class="badge">Present</span>{% else %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="person" value="{{ p.pk }}"><button class="btn btn-primary btn-sm" type="submit">Mark present</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td class="muted">No match. Register them below.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+<details class="card section-gap" {% if form.errors %}open{% endif %}>
+  <summary>Register a first-timer</summary>
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="action" value="first_timer">
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Register and mark present</button>
+  </form>
+</details>
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Latest check-ins</h2>
+  <table class="register">
+    {% for a in recent %}<tr><td>{{ a.person.full_name }}</td><td>{{ a.marked_at|time:"H:i" }}</td><td>{{ a.get_method_display }}</td></tr>
+    {% empty %}<tr><td class="muted">Nobody yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

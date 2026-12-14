@@ -1,0 +1,228 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Cell Reports · {{ brand.name }}{% endblock %}
+{% block page_title %}Cell Reports{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>Cell Reports</h1>
+    <p class="muted">{{ start|date:"D j M Y" }} to {{ end|date:"D j M Y" }}</p>
+    <p class="muted">{{ scope_label }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% querystring export='csv' %}">Export CSV</a>
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'cellreports:new' %}">{% icon "plus" %} New weekly report</a>{% endif %}
+  </div>
+</div>
+
+{% if my_open %}
+<div class="card">
+  <h2 class="card-title">My reports to finish or edit</h2>
+  <p class="muted">You can edit a report until your senior cell leader approves it.</p>
+  <table class="register">
+    {% for d in my_open %}
+    <tr><td>{{ d.date|date:"D j M Y" }}</td><td>{{ d.cell.name }}</td><td>{{ d.meeting_type }}</td>
+      <td><span class="badge">{{ d.get_status_display }}</span></td>
+      <td><a href="{% url 'cellreports:edit' d.pk %}">Edit</a></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<form method="get" class="card filters section-gap">
+  <div class="form-grid">
+    <label>Period
+      <select name="period" id="period">
+        {% for value, label in periods %}<option value="{{ value }}" {% if value == period %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="custom">From <input type="date" name="from" value="{{ from_value }}"></label>
+    <label class="custom">To <input type="date" name="to" value="{{ to_value }}"></label>
+    {% if senior_options and role != "cell" %}
+    <label>Senior cell
+      <select name="senior">
+        <option value="">All senior cells</option>
+        {% for s in senior_options %}<option value="{{ s.pk }}" {% if senior == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Cell
+      <select name="cell">
+        <option value="">All cells</option>
+        {% for c in cell_options %}<option value="{{ c.pk }}" {% if cell == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Reports shown
+      <select name="status">
+        <option value="" {% if not status %}selected{% endif %}>Submitted and approved</option>
+        <option value="submitted" {% if status == "submitted" %}selected{% endif %}>Awaiting approval</option>
+        <option value="reviewed" {% if status == "reviewed" %}selected{% endif %}>Approved</option>
+        {% if is_admin %}<option value="draft" {% if status == "draft" %}selected{% endif %}>Drafts</option>{% endif %}
+      </select>
+    </label>
+    <label>Search reports <input type="search" name="q" value="{{ q }}" placeholder="Testimony, plan, challenge, name"></label>
+  </div>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Apply</button>
+    <a class="btn btn-ghost" href="{% url 'cellreports:list' %}">Reset</a>
+  </div>
+</form>
+
+<div class="stats section-gap">
+  <div class="stat"><div class="muted">Cells reported</div><div class="kpi">{{ kpi.reported }} of {{ kpi.cells }}</div><small class="muted">{{ kpi.rate }}%</small></div>
+  <div class="stat"><div class="muted">Not yet submitted</div><div class="kpi">{{ kpi.missing }}</div></div>
+  <div class="stat"><div class="muted">Reports filed</div><div class="kpi">{{ kpi.reports }}</div>{% if kpi.drafts %}<small class="muted">{{ kpi.drafts }} drafts</small>{% endif %}</div>
+  <div class="stat"><div class="muted">Total attendance</div><div class="kpi">{{ kpi.attendance }}</div><small class="muted">Average {{ kpi.avg }} per report</small></div>
+  <div class="stat"><div class="muted">First-timers</div><div class="kpi">{{ kpi.first }}</div></div>
+  <div class="stat"><div class="muted">Saved</div><div class="kpi">{{ kpi.saved }}</div></div>
+  <div class="stat"><div class="muted">Filled with the Holy Ghost</div><div class="kpi">{{ kpi.hg }}</div></div>
+  <div class="stat"><div class="muted">Finance (FCFA)</div><div class="kpi">{{ kpi.finance|floatformat:"0g" }}</div></div>
+  <div class="stat"><div class="muted">Partnership (FCFA)</div><div class="kpi">{{ kpi.partner|floatformat:"0g" }}</div></div>
+</div>
+
+{% if pending %}
+<div class="card">
+  <h2 class="card-title">Awaiting approval <small class="muted">({{ pending|length }})</small></h2>
+  <div class="register-wrap">
+    <table class="register">
+      <thead><tr><th>Date</th><th>Senior cell</th><th>Cell</th><th>Meeting</th><th>Attendance</th><th>Finance</th><th></th></tr></thead>
+      <tbody>
+        {% for r in pending %}
+        <tr>
+          <td>{{ r.date|date:"D j M Y" }}</td><td>{{ r.cell.senior_cell.name|default:"—" }}</td><td>{{ r.cell.name }}</td>
+          <td>{{ r.meeting_type }}</td><td>{{ r.total_attendance }}</td><td>{{ r.total_offering|floatformat:"0g" }}</td>
+          <td>
+            <div class="row-actions">
+              <a href="{{ r.get_absolute_url }}">View</a>
+              {% if r.can_approve %}
+              <form method="post" action="{% url 'cellreports:approve' r.pk %}">{% csrf_token %}
+                <input type="hidden" name="action" value="approve">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card section-gap">
+  <div class="structure-head">
+    <h2 class="card-title">Not yet submitted</h2>
+    {% if is_admin and message_ids %}
+    <a class="btn btn-ghost btn-sm" href="{% url 'messaging:compose' %}?{% for id in message_ids %}person={{ id }}&{% endfor %}">Message all these leaders</a>
+    {% endif %}
+  </div>
+  {% if missing %}
+  <div class="register-wrap">
+    <table class="register">
+      <thead><tr><th>Senior cell</th><th>Cell</th><th>Leader</th><th>Phone</th><th>Last report</th><th>Remind</th></tr></thead>
+      <tbody>
+        {% for m in missing %}
+        <tr>
+          <td>{{ m.senior }}</td><td><strong>{{ m.cell.name }}</strong></td>
+          <td>{{ m.leader.full_name|default:"No leader appointed" }}</td>
+          <td>{{ m.phone|default:"—" }}</td>
+          <td>{% if m.last %}{{ m.last|date:"j M Y" }}{% else %}Never{% endif %}</td>
+          <td>{% if m.wa %}<a href="{{ m.wa }}" target="_blank" rel="noopener">WhatsApp</a>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p><span class="badge ok">All cells have reported for this period.</span></p>
+  {% endif %}
+</div>
+
+{% for g in groups %}
+<section class="card section-gap register-wrap">
+  <div class="structure-head">
+    <div>
+      <h2 class="card-title">{{ g.name }}</h2>
+      <span class="muted">{% if g.leader %}Leader: {{ g.leader.full_name }} · {% endif %}{{ g.reported }} of {{ g.rows|length }} cells reported</span>
+    </div>
+  </div>
+  <table class="register">
+    <thead><tr>
+      <th>Cell</th><th>Leader</th><th>Reports</th><th>Attendance</th><th>Average</th><th>First-timers</th>
+      <th>Saved</th><th>Holy Ghost</th><th>Finance</th><th>Partnership</th><th>Last report</th><th>Status</th>
+    </tr></thead>
+    <tbody>
+      {% for r in g.rows %}
+      <tr>
+        <td><a href="{% querystring cell=r.cell.pk %}">{{ r.cell.name }}</a></td>
+        <td>{{ r.leader.full_name|default:"—" }}</td>
+        <td>{{ r.n }}</td><td>{{ r.attendance }}</td><td>{{ r.avg }}</td><td>{{ r.first }}</td>
+        <td>{{ r.saved }}</td><td>{{ r.hg }}</td>
+        <td>{{ r.finance|floatformat:"0g" }}</td><td>{{ r.partner|floatformat:"0g" }}</td>
+        <td>{% if r.last %}{{ r.last|date:"j M" }}{% else %}—{% endif %}</td>
+        <td>{% if r.reported %}<span class="badge ok">Submitted</span>{% else %}<span class="badge late">Missing</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="total-row">
+        <td colspan="2">Total</td>
+        <td>{{ g.tot.n }}</td><td>{{ g.tot.attendance }}</td><td>{{ g.tot.avg }}</td><td>{{ g.tot.first }}</td>
+        <td>{{ g.tot.saved }}</td><td>{{ g.tot.hg }}</td>
+        <td>{{ g.tot.finance|floatformat:"0g" }}</td><td>{{ g.tot.partner|floatformat:"0g" }}</td><td></td><td></td>
+      </tr>
+    </tfoot>
+  </table>
+</section>
+{% empty %}
+<div class="card section-gap"><p class="muted">No cells to show.</p></div>
+{% endfor %}
+
+<div class="card section-gap">
+  <h2 class="card-title">Attendance, last 8 weeks</h2>
+  <div class="months" style="grid-template-columns: repeat(8, 1fr)">
+    {% for t in trend %}
+    <div title="Week of {{ t.week|date:'j M' }}">
+      <strong>{{ t.total }}</strong>
+      <div class="month-bar"><span style="height: {{ t.pct }}%"></span></div>
+      <small>{{ t.week|date:"j M" }}</small>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Reports <small class="muted">({{ table_total }}{% if table_total > 200 %}, showing the latest 200{% endif %})</small></h2>
+  <table class="register">
+    <thead><tr>
+      <th>Date</th><th>Senior cell</th><th>Cell</th><th>Meeting</th><th>Attendance</th><th>First-timers</th>
+      <th>Saved</th><th>Holy Ghost</th><th>Finance</th><th>Partnership</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for r in table %}
+      <tr>
+        <td>{{ r.date|date:"D j M Y" }}</td>
+        <td>{{ r.cell.senior_cell.name|default:"—" }}</td><td>{{ r.cell.name }}</td><td>{{ r.meeting_type }}</td>
+        <td>{{ r.total_attendance }}</td><td>{{ r.first_timers }}</td><td>{{ r.saved }}</td><td>{{ r.filled_with_holy_ghost }}</td>
+        <td>{{ r.total_offering|floatformat:"0g" }}</td><td>{{ r.partner_total|default:0|floatformat:"0g" }}</td>
+        <td><span class="badge">{{ r.get_status_display }}</span></td>
+        <td><a href="{{ r.get_absolute_url }}">View</a>{% if r.can_edit %} · <a href="{% url 'cellreports:edit' r.pk %}">Edit</a>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="12" class="muted">No reports match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+var period = document.getElementById("period");
+function toggleCustom() {
+  document.querySelectorAll(".custom").forEach(function (el) { el.hidden = period.value !== "custom"; });
+}
+period.addEventListener("change", toggleCustom);
+toggleCustom();
+</script>
+{% endblock %}

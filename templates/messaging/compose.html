@@ -1,0 +1,46 @@
+{% extends "layouts/app.html" %}
+{% block title %}New message · {{ brand.name }}{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block content %}
+<div class="page-header"><h1>New message</h1></div>
+<form method="post" class="card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% include "partials/_field.html" with field=form.title %}
+  {% include "partials/_field.html" with field=form.audience %}
+  <div id="picker">
+    <input type="search" id="pick-search" placeholder="Search people">
+    <div class="check-list">{{ form.people }}</div>
+  </div>
+  {% include "partials/_field.html" with field=form.body %}
+  <p class="muted">Insert:
+    {% verbatim %}
+    <button type="button" class="btn btn-ghost btn-sm" data-tag="{first_name}">First name</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-tag="{name}">Full name</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-tag="{sender}">My name</button>
+    {% endverbatim %}
+  </p>
+  <button class="btn btn-primary" type="submit">Prepare messages</button>
+  <a class="btn btn-ghost" href="{% url 'messaging:list' %}">Cancel</a>
+</form>
+<script>
+var audience = document.getElementById("id_audience");
+var picker = document.getElementById("picker");
+function togglePicker() { picker.hidden = audience.value !== "selected"; }
+audience.addEventListener("change", togglePicker);
+togglePicker();
+document.getElementById("pick-search").addEventListener("input", function () {
+  var q = this.value.toLowerCase();
+  picker.querySelectorAll("label").forEach(function (label) {
+    label.parentElement.hidden = label.textContent.toLowerCase().indexOf(q) === -1;
+  });
+});
+document.querySelectorAll("[data-tag]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    var box = document.getElementById("id_body");
+    box.setRangeText(button.dataset.tag, box.selectionStart, box.selectionEnd, "end");
+    box.focus();
+  });
+});
+</script>
+{% endblock %}

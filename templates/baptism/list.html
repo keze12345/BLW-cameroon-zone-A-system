@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Baptism · {{ brand.name }}{% endblock %}
+{% block page_title %}Baptism{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div><h1>Baptism</h1>
+    <p class="muted">{{ year }}: {{ stats.baptised }} baptised · {{ stats.holy_ghost }} baptised in the Holy Ghost · {{ stats.scheduled }} scheduled · {{ stats.waiting }} ready and waiting</p></div>
+  <a class="btn btn-primary" href="{% url 'baptism:add' %}">{% icon "plus" %} Add candidate</a>
+</div>
+
+{% if ready %}
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Ready for baptism (Foundation School graduates)</h2>
+  <table class="register">
+    {% for p in ready %}<tr><td><a href="{{ p.get_absolute_url }}">{{ p.full_name }}</a></td>
+      <td><a href="{% url 'baptism:add' %}?person={{ p.pk }}">Schedule baptism</a></td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card register-wrap section-gap">
+  <table class="register">
+    <tr><th>Reg. no.</th><th>Name</th><th>Date</th><th>Status</th><th>Holy Ghost</th><th>Foundation School</th><th></th></tr>
+    {% for r in records %}
+    <tr>
+      <td>{{ r.register_number|default:"—" }}</td>
+      <td><a href="{{ r.person.get_absolute_url }}">{{ r.person.full_name }}</a></td>
+      <td>{{ r.date|date:"j M Y" }}</td>
+      <td><span class="badge">{{ r.get_status_display }}</span></td>
+      <td>{% if r.holy_ghost %}Yes{% else %}—{% endif %}</td>
+      <td>{% if r.graduate %}Graduated{% else %}Not yet{% endif %}</td>
+      <td><a href="{% url 'baptism:edit' r.pk %}">Edit</a>
+        {% if r.status == "baptised" %} · <a href="{% url 'baptism:certificate' r.pk %}" target="_blank">Certificate</a>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="muted">No candidates yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ heading }} · {{ brand.name }}{% endblock %}
+{% block page_title %}Cells{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ cancel_url }}">{% icon "chevron-left" %} Back</a></p>
+<div class="page-header">
+  <h1>{{ heading }}</h1>
+  {% if hint %}<p class="muted">{{ hint }}</p>{% endif %}
+</div>
+<form method="post" class="card form-narrow" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+  {% endif %}
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <div class="form-actions-inline">
+    <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+    <a class="btn btn-ghost" href="{{ cancel_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

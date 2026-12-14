@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}
+{% block title %}Ministry arms · {{ brand.name }}{% endblock %}
+{% block page_title %}Partnership{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'partnership:summary' %}">← Partnership</a></p>
+<form method="post" class="card">
+  {% csrf_token %}
+  <h2 class="card-title">{% if object %}Edit arm{% else %}New ministry arm{% endif %}</h2>
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button>
+</form>
+<div class="card section-gap">
+  <table class="register">
+    {% for a in arms %}
+    <tr><td>{{ a.name }}</td><td>{% if a.is_active %}Active{% else %}Inactive{% endif %}</td><td><a href="{% url 'partnership:arm_edit' a.pk %}">Edit</a></td></tr>
+    {% empty %}
+    <tr><td class="muted">No ministry arms yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

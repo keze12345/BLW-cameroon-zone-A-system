@@ -1,0 +1,73 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ title }} · Partnership{% endblock %}
+{% block page_title %}Partnership{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'partnership:summary' %}">← Partnership</a></p>
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="muted">Total for {{ year }}: <strong>{{ total|floatformat:"0g" }} FCFA</strong></p>
+  </div>
+  {% if can_record_here %}<a class="btn btn-primary" href="{% url 'partnership:add' %}?{{ kind }}={{ obj.pk }}">{% icon "plus" %} Record partnership</a>{% endif %}
+</div>
+
+<form method="get" class="actions">
+  <select name="year">
+    {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+  </select>
+  <select name="arm">
+    <option value="">All ministry arms</option>
+    {% for a in arms %}<option value="{{ a.pk }}" {% if arm == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">By ministry arm</h2>
+  <table class="register">
+    {% for name, amount in arm_totals %}<tr><td>{{ name }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>
+    {% empty %}<tr><td class="muted">Nothing recorded.</td></tr>{% endfor %}
+  </table>
+</div>
+
+{% if kind != "person" %}
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Members</h2>
+  <p class="muted">Given as a group: {{ group_total|floatformat:"0g" }} FCFA</p>
+  <table class="register">
+    <tr><th>Member</th><th>Under {{ kind_label }}</th><th>Partnered with</th>{% if is_admin %}<th>Given individually</th>{% endif %}</tr>
+    {% for m in members %}
+    <tr>
+      <td><a href="{{ m.url }}?year={{ year }}&arm={{ arm }}">{{ m.name }}</a></td>
+      <td>{{ m.total|floatformat:"0g" }}</td>
+      <td>{% for name, amount in m.arms %}<div>{{ name }}: {{ amount|floatformat:"0g" }}</div>{% empty %}<span class="muted">—</span>{% endfor %}</td>
+      {% if is_admin %}<td>{{ m.individual|floatformat:"0g" }}</td>{% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="muted">No members yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">All records</h2>
+  <table class="register">
+    <tr><th>Date</th><th>Giver</th><th>Given as</th><th>Arm</th><th>FCFA</th><th>Note</th><th></th></tr>
+    {% for r in records %}
+    <tr>
+      <td>{{ r.date|date:"j M Y" }}</td>
+      <td>{{ r.giver }}</td>
+      <td>{{ r.given_as }}</td>
+      <td>{{ r.arm.name }}</td>
+      <td>{{ r.amount|floatformat:"0g" }}</td>
+      <td>{{ r.note }}</td>
+      <td>{% if r.editable %}<a href="{% url 'partnership:edit' r.pk %}">Edit</a>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="muted">No records yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

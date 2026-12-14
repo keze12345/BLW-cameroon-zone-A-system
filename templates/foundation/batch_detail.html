@@ -1,0 +1,65 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ batch.name }} · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'foundation:list' %}">← All classes</a></p>
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ batch.name }}</h1>
+    <p class="muted">Teacher: {{ batch.teacher.full_name|default:"not appointed yet" }} · {{ batch.total_classes }} classes · all classes needed to graduate</p>
+  </div>
+  <a class="btn btn-ghost" href="{% url 'foundation:edit' batch.pk %}">Edit class</a>
+</div>
+
+{% if missed %}
+<div class="card section-gap">
+  <strong>Missed {{ last_held.label }}:</strong>
+  {% for e in missed %}{{ e.person.full_name }}{% if e.person.phone %} ({{ e.person.phone }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+  <div class="muted">Call them before the next class.</div>
+</div>
+{% endif %}
+
+<form method="post" class="card section-gap">
+  {% csrf_token %}
+  <h2 class="card-title">Class register</h2>
+  <div class="register-wrap">
+    <table class="register">
+      <tr>
+        <th>Name</th>
+        {% for s in sessions %}
+        <th>
+          <div>Class {{ s.number }}</div>
+          <input type="text" name="title_{{ s.pk }}" value="{{ s.title }}" placeholder="Title" size="12">
+          <input type="date" name="date_{{ s.pk }}" value="{{ s.date|date:'Y-m-d' }}">
+        </th>
+        {% endfor %}
+        <th>Attended</th><th>Status</th><th></th>
+      </tr>
+      {% for r in rows %}
+      <tr>
+        <td><input type="hidden" name="row_{{ r.e.pk }}" value="1"><a href="{{ r.e.person.get_absolute_url }}">{{ r.e.person.full_name }}</a></td>
+        {% for s, present in r.cells %}<td><input type="checkbox" name="present_{{ r.e.pk }}_{{ s.pk }}" {% if present %}checked{% endif %}></td>{% endfor %}
+        <td>{{ r.e.classes_attended }}/{{ batch.total_classes }}{% if r.eligible and r.e.status != "graduated" %}<div class="muted">Eligible</div>{% endif %}</td>
+        <td>
+          <select name="status_{{ r.e.pk }}">
+            {% for value, label in statuses %}<option value="{{ value }}" {% if r.e.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </td>
+        <td>{% if r.e.status == "graduated" %}<a href="{% url 'foundation:certificate' r.e.pk %}" target="_blank">Certificate</a>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="{{ sessions|length|add:4 }}" class="muted">Nobody enrolled yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% if rows %}<button class="btn btn-primary" type="submit" name="action" value="save">Save register</button>{% endif %}
+</form>
+
+<form method="post" class="card section-gap">
+  {% csrf_token %}
+  <h2 class="card-title">Enrol people</h2>
+  {{ enrol_form.people.errors }}
+  <div class="check-list">{{ enrol_form.people }}</div>
+  <button class="btn btn-primary" type="submit" name="action" value="enrol">Enrol selected</button>
+</form>
+{% endblock %}

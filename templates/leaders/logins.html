@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% block title %}Leader Logins · {{ brand.name }}{% endblock %}
+{% block page_title %}Leader Logins{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Leader Logins</h1>
+  <p class="muted">{{ with_login }} of {{ leader_count }} appointed leaders can sign in</p>
+</div>
+<div class="actions">
+  {% for key, title, rows in sections %}<a class="btn btn-ghost btn-sm" href="#{{ key }}">{{ title }} ({{ rows|length }})</a>{% endfor %}
+</div>
+
+{% for key, title, rows in sections %}
+<section class="card section-gap register-wrap" id="{{ key }}">
+  <h2 class="card-title">{{ title }}</h2>
+  <table class="register">
+    <thead><tr><th>Leads</th><th>Leader</th><th>Phone</th><th>Login</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for unit, person in rows %}
+      <tr>
+        <td><strong>{{ unit.name }}</strong></td>
+        {% if person %}
+        <td>{{ person.full_name }}</td>
+        <td>{{ person.phone|default:"—" }}</td>
+        <td>{% if person.user %}<span class="badge">{{ person.user.username }}</span>{% else %}<span class="muted">No login</span>{% endif %}</td>
+        <td>
+          {% if person.user.is_superuser %}<span class="muted">Admin account</span>{% else %}
+          <form method="post" class="row-actions">
+            {% csrf_token %}
+            <input type="hidden" name="person" value="{{ person.pk }}">
+            {% if not person.user %}<input type="text" name="username" placeholder="Username" required>{% endif %}
+            <input type="password" name="password" placeholder="{% if person.user %}New password{% else %}Password{% endif %}" autocomplete="new-password" required>
+            <button class="btn btn-ghost btn-sm" type="submit">{% if person.user %}Reset{% else %}Create login{% endif %}</button>
+          </form>
+          {% endif %}
+        </td>
+        {% else %}
+        <td colspan="4" class="muted">No leader appointed</td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="muted">Nothing here yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+{% endblock %}

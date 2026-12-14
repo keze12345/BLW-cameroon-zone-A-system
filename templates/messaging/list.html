@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Messages · {{ brand.name }}{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <h1>Messages</h1>
+  <a class="btn btn-primary" href="{% url 'messaging:compose' %}">{% icon "plus" %} New message</a>
+</div>
+<div class="card register-wrap">
+  <table class="register">
+    <thead><tr><th>Date</th><th>Subject</th><th>Sent to</th><th>Opened in WhatsApp</th></tr></thead>
+    <tbody>
+      {% for m in sent_messages %}
+      <tr>
+        <td>{{ m.created_at|date:"j M Y, H:i" }}</td>
+        <td><a href="{% url 'messaging:queue' m.pk %}">{{ m.title }}</a></td>
+        <td>{{ m.audience }}</td>
+        <td>{{ m.opened }} of {{ m.total }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="muted">No messages yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

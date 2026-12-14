@@ -1,0 +1,46 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ msg.title }} · {{ brand.name }}{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'messaging:list' %}">← All messages</a></p>
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ msg.title }}</h1>
+    <p class="muted">{{ msg.audience }} · <span id="count">{{ opened }}</span> of {{ total }} opened</p>
+  </div>
+  <button type="button" class="btn btn-primary" id="send-next">Send next</button>
+</div>
+{% if skipped %}<p class="field-error">No number, so left out: {{ skipped|join:", " }}</p>{% endif %}
+<p class="muted">You can edit any message before sending it.</p>
+
+{% for r in recipients %}
+<form method="post" action="{% url 'messaging:open' r.pk %}" target="_blank" class="card section-gap send-card {% if r.sent_at %}is-sent{% endif %}">
+  {% csrf_token %}
+  <div class="structure-head">
+    <div><strong>{{ r.person.full_name }}</strong> <small class="muted">+{{ r.phone }}</small></div>
+    <span class="badge state">{% if r.sent_at %}Opened{% else %}Waiting{% endif %}</span>
+  </div>
+  <textarea name="text" rows="4">{{ r.text }}</textarea>
+  <button class="btn btn-ghost btn-sm" type="submit">Send on WhatsApp</button>
+</form>
+{% endfor %}
+
+<script>
+document.querySelectorAll(".send-card").forEach(function (form) {
+  form.addEventListener("submit", function () {
+    if (!form.classList.contains("is-sent")) {
+      var count = document.getElementById("count");
+      count.textContent = Number(count.textContent) + 1;
+    }
+    form.classList.add("is-sent");
+    form.querySelector(".state").textContent = "Opened";
+  });
+});
+document.getElementById("send-next").addEventListener("click", function () {
+  var next = document.querySelector(".send-card:not(.is-sent)");
+  if (!next) { alert("All messages have been opened."); return; }
+  next.scrollIntoView({block: "center"});
+  next.querySelector("[type=submit]").click();
+});
+</script>
+{% endblock %}

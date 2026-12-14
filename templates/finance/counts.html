@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Count sheets · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'finance:list' %}">← Finance</a></p>
+<div class="page-header page-header-row">
+  <div><h1>Count sheets</h1><p class="muted">The Sunday count, signed by two counters.</p></div>
+  <a class="btn btn-primary" href="{% url 'finance:count_new' %}">{% icon "plus" %} New count</a>
+</div>
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><th>Date</th><th>Service</th><th>Counters</th><th>Total (FCFA)</th><th>Status</th><th></th></tr>
+    {% for s in sheets %}
+    <tr>
+      <td>{{ s.date|date:"j M Y" }}</td>
+      <td>{{ s.service|default:"—" }}</td>
+      <td>{{ s.counter_one }}, {{ s.counter_two }}</td>
+      <td>{{ s.total|floatformat:"0g" }}</td>
+      <td>{{ s.get_status_display }}</td>
+      <td><a href="{% url 'finance:count_edit' s.pk %}">{% if s.status == "draft" %}Continue{% else %}View{% endif %}</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="muted">No counts yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

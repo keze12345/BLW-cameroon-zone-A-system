@@ -1,0 +1,9 @@
+<div class="person-line">
+  {% if person %}
+  {% include "people/_avatar.html" with person=person %}
+  <span><small class="muted">{{ label }}</small><strong>{{ person.full_name }}</strong></span>
+  {% else %}
+  <span class="avatar avatar-empty" aria-hidden="true">?</span>
+  <span><small class="muted">{{ label }}</small><span class="muted">Not appointed yet</span></span>
+  {% endif %}
+</div>

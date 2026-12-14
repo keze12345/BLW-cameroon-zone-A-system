@@ -1,0 +1,173 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Weekly cell report · {{ brand.name }}{% endblock %}
+{% block page_title %}Cell Reports{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'cellreports:list' %}">← Cell reports</a></p>
+<div class="page-header">
+  <h1>Weekly cell report</h1>
+  <p class="muted">{{ report.cell.name }} · {{ report.meeting_type }} · {{ report.date|date:"l j F Y" }}</p>
+</div>
+
+<form method="post" id="report-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <section class="card">
+    <h2 class="card-title">Meeting programme</h2>
+    {% include "partials/_field.html" with field=form.duration %}
+    {{ activities.management_form }}
+    <div class="register-wrap">
+      <table class="register">
+        <thead><tr><th>Activity</th><th>Time</th><th>Handled by</th></tr></thead>
+        <tbody>
+          {% for f in activities %}
+          <tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.name }}</td><td>{{ f.time }}</td><td>{{ f.handled_by }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card section-gap">
+    <h2 class="card-title">Attendance</h2>
+    <button type="button" class="btn btn-ghost btn-sm" id="all-present">Tick all</button>
+    <div class="check-list" id="roll">{{ form.attendees }}</div>
+    {{ form.attendees.errors }}
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.first_timers %}
+      {% include "partials/_field.html" with field=form.saved %}
+      {% include "partials/_field.html" with field=form.filled_with_holy_ghost %}
+      {% include "partials/_field.html" with field=form.total_attendance %}
+    </div>
+  </section>
+
+  <section class="card section-gap">
+    <h2 class="card-title">Finance record</h2>
+    <div class="form-grid" id="finance">
+      {% include "partials/_field.html" with field=form.offerings %}
+      {% include "partials/_field.html" with field=form.tithes %}
+      {% include "partials/_field.html" with field=form.thanksgiving %}
+      {% include "partials/_field.html" with field=form.seed %}
+      {% include "partials/_field.html" with field=form.first_fruit %}
+    </div>
+    <p class="total-line">Total: <span id="finance-total">0</span> FCFA</p>
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.finance_date_submitted %}
+      {% include "partials/_field.html" with field=form.finance_collected_by %}
+    </div>
+  </section>
+
+  <section class="card section-gap">
+    <h2 class="card-title">Partnership records</h2>
+    {% include "partials/_field.html" with field=form.number_of_partners %}
+    {{ partnerships.management_form }}
+    <div class="register-wrap">
+      <table class="register" id="partnership-table">
+        <thead><tr><th>Ministry arm</th><th>Amount (FCFA)</th></tr></thead>
+        <tbody>
+          {% for f in partnerships %}
+          <tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.instance.arm.name }}</td><td>{{ f.amount }}{{ f.amount.errors }}</td></tr>
+          {% empty %}
+          <tr><td colspan="2" class="muted">No ministry arms yet. The admin adds them under Partnership.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="total-line">Total partnership: <span id="partnership-total">0</span> FCFA</p>
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.partnership_date_submitted %}
+      {% include "partials/_field.html" with field=form.partnership_collected_by %}
+    </div>
+  </section>
+
+  <section class="card section-gap">
+    <h2 class="card-title">Testimonies, plans and challenges</h2>
+    {% include "partials/_field.html" with field=form.testimonies %}
+    {% include "partials/_field.html" with field=form.plans %}
+    {% include "partials/_field.html" with field=form.challenges %}
+  </section>
+
+  <section class="card section-gap">
+    <h2 class="card-title">Soul winning and follow-up</h2>
+    {{ souls.management_form }}
+    <div class="register-wrap">
+      <table class="register">
+        <thead><tr><th>Name of soul won</th><th>Phone</th><th>Email</th><th>Residential address</th><th>Date followed up</th><th>Feedback</th><th>Remove</th></tr></thead>
+        <tbody id="souls-body">
+          {% for f in souls %}
+          <tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+            <td>{{ f.name }}{{ f.name.errors }}</td><td>{{ f.phone }}</td><td>{{ f.email }}{{ f.email.errors }}</td>
+            <td>{{ f.address }}</td><td>{{ f.date_followed_up }}</td><td>{{ f.feedback }}</td>
+            <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <template id="soul-template"><tr>{% for h in souls.empty_form.hidden_fields %}{{ h }}{% endfor %}
+      <td>{{ souls.empty_form.name }}</td><td>{{ souls.empty_form.phone }}</td><td>{{ souls.empty_form.email }}</td>
+      <td>{{ souls.empty_form.address }}</td><td>{{ souls.empty_form.date_followed_up }}</td><td>{{ souls.empty_form.feedback }}</td><td></td></tr></template>
+    <button type="button" class="btn btn-ghost btn-sm" id="add-soul">Add another row</button>
+  </section>
+
+  <section class="card section-gap">
+    <h2 class="card-title">Other information</h2>
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.brethren_in_activity_department %}
+      {% include "partials/_field.html" with field=form.brethren_with_responsibility %}
+    </div>
+  </section>
+
+  {% if report.status == 'submitted' %}
+  <p class="muted section-gap">This report is waiting for your senior cell leader's approval. You can keep editing it until it is approved.</p>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit" name="action" value="save">Save changes</button>
+    <a class="btn btn-ghost" href="{{ report.get_absolute_url }}">Cancel</a>
+  </div>
+  {% else %}
+  <div class="actions section-gap">
+    <button class="btn btn-ghost" type="submit" name="action" value="draft">Save draft</button>
+    <button class="btn btn-primary" type="submit" name="action" value="submit"
+            onclick="return confirm('Submit this report to your senior cell leader for approval? You can still edit it until it is approved.')">Submit report</button>
+  </div>
+  {% endif %}
+</form>
+
+<script>
+function money(id) { return Number((document.getElementById(id) || {}).value) || 0; }
+function showTotals() {
+  var finance = ["offerings", "tithes", "thanksgiving", "seed", "first_fruit"]
+    .reduce(function (sum, name) { return sum + money("id_" + name); }, 0);
+  document.getElementById("finance-total").textContent = finance.toLocaleString();
+  var partnership = 0;
+  document.querySelectorAll('input[name^="partnerships-"][name$="-amount"]').forEach(function (box) {
+    partnership += Number(box.value) || 0;
+  });
+  document.getElementById("partnership-total").textContent = partnership.toLocaleString();
+}
+document.getElementById("report-form").addEventListener("input", showTotals);
+showTotals();
+
+var total = document.getElementById("id_total_attendance");
+var firstTimers = document.getElementById("id_first_timers");
+var typed = Number(total.value) > 0;
+function recount() {
+  if (typed) return;
+  total.value = document.querySelectorAll("#roll input:checked").length + (Number(firstTimers.value) || 0);
+}
+total.addEventListener("input", function () { typed = true; });
+firstTimers.addEventListener("input", recount);
+document.getElementById("roll").addEventListener("change", recount);
+document.getElementById("all-present").addEventListener("click", function () {
+  document.querySelectorAll("#roll input").forEach(function (box) { box.checked = true; });
+  recount();
+});
+
+var souls = document.getElementById("id_souls-TOTAL_FORMS");
+document.getElementById("add-soul").addEventListener("click", function () {
+  var html = document.getElementById("soul-template").innerHTML.replace(/__prefix__/g, souls.value);
+  document.getElementById("souls-body").insertAdjacentHTML("beforeend", html);
+  souls.value = Number(souls.value) + 1;
+});
+</script>
+{% endblock %}

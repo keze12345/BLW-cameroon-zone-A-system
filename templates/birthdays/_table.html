@@ -1,0 +1,16 @@
+<div class="table-wrap">
+<table class="register">
+  <thead><tr><th>Date</th><th>Person</th><th>Cell</th><th>Turning</th><th></th></tr></thead>
+  <tbody>
+  {% for r in items %}
+    <tr class="{% if r.today %}bday-today{% elif r.passed %}bday-passed{% endif %}">
+      <td>{{ r.date|date:"D j M" }}{% if r.today %} <span class="badge ok">Today</span>{% endif %}</td>
+      <td><a href="{{ r.person.get_absolute_url }}"><strong>{{ r.person.full_name }}</strong></a></td>
+      <td>{{ r.cell|default:"—" }}</td>
+      <td>{{ r.turning }}</td>
+      <td class="actions">{% if r.wa %}<a class="btn btn-sm" href="{{ r.wa }}" target="_blank" rel="noopener">Send wish</a>{% else %}<span class="muted">No phone</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ unit.name }} attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'attendance:home' %}">← Attendance</a></p>
+<div class="page-header">
+  <h1>{{ unit.name }}</h1>
+  <p class="muted">{{ service|default:"No service is open." }} · {{ present }} of {{ rows|length }} present</p>
+</div>
+<form method="post" class="card">
+  {% csrf_token %}
+  <button type="button" class="btn btn-ghost" id="all">Mark all present</button>
+  <div class="register-wrap">
+    <table class="register">
+      {% for r in rows %}
+      <tr>
+        <td><label class="tick"><input type="checkbox" name="present" value="{{ r.person.pk }}" {% if r.mark %}checked{% endif %} {% if r.locked %}disabled{% endif %}> {{ r.person.full_name }}</label></td>
+        <td>{% if r.mark %}<span class="badge">{{ r.mark.get_method_display }}</span>{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td class="muted">No members yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  {% if service %}<button class="btn btn-primary" type="submit">Save attendance</button>{% endif %}
+  {% if service and present and absentee_link %}<a class="btn btn-ghost" href="{{ absentee_link }}">Message absentees</a>{% endif %}
+</form>
+<script>
+document.getElementById("all").addEventListener("click", function () {
+  document.querySelectorAll("[name=present]:not(:disabled)").forEach(function (box) { box.checked = true; });
+});
+</script>
+{% endblock %}

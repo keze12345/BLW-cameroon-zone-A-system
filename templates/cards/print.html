@@ -1,0 +1,81 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Member cards</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Ubuntu, "Segoe UI", Arial, sans-serif; color: #1b1f2a; }
+  .toolbar { padding: 12px; text-align: center; font-size: 14px; }
+  .toolbar button { padding: 8px 22px; background: #b50012; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  .sheet { display: flex; flex-direction: column; align-items: center; gap: 1.5mm; }
+  .pair { display: flex; break-inside: avoid; }
+  .face { width: 85.6mm; height: 54mm; overflow: hidden; background: #fff; border: 0.2mm solid #bbb; position: relative; }
+  .face + .face { border-left: 0.2mm dashed #999; }
+  .head { height: 13mm; background: linear-gradient(100deg, #8e000e, #c20016); color: #fff; display: flex; align-items: center; gap: 2.5mm; padding: 0 4mm; border-bottom: 1mm solid #c9972b; }
+  .head img { width: 9mm; height: 9mm; border-radius: 50%; background: #fff; padding: 0.4mm; }
+  .church { font-size: 3.7mm; font-weight: 700; line-height: 1.15; }
+  .tagline { font-size: 2.2mm; letter-spacing: 0.5mm; text-transform: uppercase; color: #f6dc9c; }
+  .front { display: flex; gap: 3.5mm; padding: 3mm 4mm; }
+  .photo { width: 23mm; height: 28mm; object-fit: cover; border-radius: 2mm; border: 0.6mm solid #c9972b; background: #f4e9ea; color: #b50012; display: flex; align-items: center; justify-content: center; font-size: 9mm; font-weight: 700; flex: none; }
+  .who { min-width: 0; flex: 1; }
+  .name { font-size: 4.7mm; font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
+  .name.long { font-size: 3.9mm; }
+  .role { display: inline-block; margin: 1.2mm 0 1.5mm; padding: 0.5mm 2mm; background: #b50012; color: #fff; border-radius: 1.2mm; font-size: 2.7mm; font-weight: 700; line-height: 1.25; }
+  .label { font-size: 2.1mm; letter-spacing: 0.3mm; text-transform: uppercase; color: #8a6a1c; font-weight: 700; }
+  .value { font-size: 3.1mm; font-weight: 500; line-height: 1.2; margin-bottom: 0.8mm; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow-wrap: anywhere; }
+  .value.two { -webkit-line-clamp: 2; }
+  .units { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+  .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 6mm; background: #1b1f2a; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 4mm; font-size: 2.8mm; letter-spacing: 0.3mm; }
+  .back { display: flex; gap: 4mm; padding: 3mm 4mm 0; height: 48mm; }
+  .scan { text-align: center; flex: none; align-self: center; }
+  .scan img { width: 33mm; height: 33mm; display: block; }
+  .scan span { font-size: 2.4mm; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3mm; }
+  .contact { flex: 1; min-width: 0; align-self: center; }
+  .contact .value { margin-bottom: 1.6mm; }
+  .note { position: absolute; left: 0; right: 0; bottom: 0; height: 6mm; background: #b50012; color: #fff; font-size: 2.4mm; display: flex; align-items: center; justify-content: center; }
+  @media print { .toolbar { display: none; } }
+</style>
+</head>
+<body>
+<div class="toolbar"><button onclick="window.print()">Print</button> &nbsp;A4, 100% scale, background graphics on. Cut each pair, fold on the dashed line and laminate.</div>
+<div class="sheet">
+  {% for c in cards %}
+  <div class="pair">
+    <div class="face">
+      <div class="head">
+        <img src="{% static 'img/logo.png' %}" alt="">
+        <div><div class="church">{{ church.name }}</div><div class="tagline">Membership card</div></div>
+      </div>
+      <div class="front">
+        {% if c.person.photo %}<img class="photo" src="{{ c.person.photo.url }}" alt="">{% else %}<div class="photo">{{ c.person.initials }}</div>{% endif %}
+        <div class="who">
+          <div class="name {% if c.person.full_name|length > 18 %}long{% endif %}">{{ c.person.full_name }}</div>
+          <div class="role">{{ c.role }}</div>
+          <div class="units">
+            {% if c.cell %}<div><div class="label">Cell</div><div class="value two">{{ c.cell }}</div></div>{% endif %}
+            {% if c.departments %}<div><div class="label">Department</div><div class="value two">{{ c.departments }}</div></div>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="strip"><span>MEMBER ID</span><strong>{{ c.member_id }}</strong></div>
+    </div>
+    <div class="face">
+      <div class="back">
+        <div class="scan"><img src="{{ c.qr }}" alt="QR code"><span>Scan for attendance</span></div>
+        <div class="contact">
+          {% if c.person.phone %}<div class="label">Phone</div><div class="value">{{ c.person.phone }}</div>{% endif %}
+          {% if c.person.whatsapp and c.person.whatsapp != c.person.phone %}<div class="label">WhatsApp</div><div class="value">{{ c.person.whatsapp }}</div>{% endif %}
+          {% if c.person.address %}<div class="label">Address</div><div class="value two">{{ c.person.address }}</div>{% endif %}
+          {% if c.person.occupation %}<div class="label">Occupation</div><div class="value">{{ c.person.occupation }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="note">If found, please return to {{ church.name }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+</body>
+</html>

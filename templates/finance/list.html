@@ -1,0 +1,77 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>Finance</h1>
+    <p class="muted">{{ month_date|date:"F Y" }}{% if closed %} · closed{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'finance:counts' %}">Count sheets</a>
+    <a class="btn btn-ghost" href="{% url 'finance:summary' %}?month={{ month }}">Monthly summary</a>
+    {% if is_pastor %}<a class="btn btn-ghost" href="{% url 'finance:audit' %}">Audit log</a>{% endif %}
+    {% if not closed %}<a class="btn btn-primary" href="{% url 'finance:add' %}">{% icon "plus" %} Record entry</a>{% endif %}
+  </div>
+</div>
+
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><td>Income (approved)</td><td>{{ income|floatformat:"0g" }} FCFA</td></tr>
+    <tr><td>Expenses (approved)</td><td>{{ expense|floatformat:"0g" }} FCFA</td></tr>
+    <tr><td><strong>Net</strong></td><td><strong>{{ net|floatformat:"0g" }} FCFA</strong></td></tr>
+  </table>
+  {% if pending %}<p class="muted">{{ pending }} entr{{ pending|pluralize:"y,ies" }} awaiting the pastor's approval
+    — <a href="?month={{ month }}&status=draft">show</a></p>{% endif %}
+</div>
+
+<form method="get" class="actions">
+  <input type="month" name="month" value="{{ month }}">
+  <select name="kind">
+    <option value="">Income and expenses</option>
+    <option value="income" {% if kind == "income" %}selected{% endif %}>Income</option>
+    <option value="expense" {% if kind == "expense" %}selected{% endif %}>Expenses</option>
+  </select>
+  <select name="status">
+    <option value="">Any status</option>
+    {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+  <a class="btn btn-ghost" href="{% url 'finance:export' %}?month={{ month }}&kind={{ kind }}&status={{ status }}">Export CSV</a>
+</form>
+
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><th>Date</th><th>Category</th><th>Given by</th><th>Method</th><th>FCFA</th><th>Status</th><th>By</th><th></th></tr>
+    {% for t in rows %}
+    <tr {% if t.status == "voided" %}class="muted"{% endif %}>
+      <td>{{ t.date|date:"j M Y" }}</td>
+      <td>{{ t.category.name }}{% if t.purpose %}: {{ t.purpose }}{% endif %}{% if t.note %}<div class="muted">{{ t.note }}</div>{% endif %}</td>
+      <td>{% if t.person %}{{ t.person.full_name }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ t.get_method_display }}{% if t.reference %}<div class="muted">{{ t.reference }}</div>{% endif %}</td>
+      <td>{% if t.category.kind == "income" %}+{% else %}−{% endif %}{{ t.amount|floatformat:"0g" }}</td>
+      <td>{{ t.get_status_display }}{% if t.void_reason %}<div class="muted">{{ t.void_reason }}</div>{% endif %}</td>
+      <td>{{ t.recorded_by.get_username|default:"—" }}</td>
+      <td>
+        {% if t.receipt %}<a href="{{ t.receipt.url }}">Receipt</a>{% endif %}
+        {% if t.status == "draft" %}<a href="{% url 'finance:edit' t.pk %}">Edit</a>{% endif %}
+        {% if is_approver and t.status == "draft" and t.recorded_by_id != request.user.pk %}
+        <form method="post" action="{% url 'finance:approve' t.pk %}" style="display:inline">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-ghost" type="submit">Approve</button></form>
+        {% endif %}
+        {% if is_pastor and t.status != "voided" %}
+        <form method="post" action="{% url 'finance:void' t.pk %}" style="display:inline">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <input name="reason" placeholder="Reason to void" required>
+          <button class="btn btn-ghost" type="submit">Void</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="muted">No entries for this selection.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

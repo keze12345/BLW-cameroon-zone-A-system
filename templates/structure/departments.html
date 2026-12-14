@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Departments · {{ brand.name }}{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <h1>Departments</h1>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'structure:department_add' %}">{% icon "plus" %} Department</a>
+  </div>
+</div>
+{% if departments %}
+<div class="tile-grid">
+  {% for d in departments %}
+  <a class="tile" href="{{ d.get_absolute_url }}">
+    <div class="tile-title">{{ d.name }}</div>
+    <div class="tile-meta">{% icon "user" %} {{ d.head.full_name|default:"No head yet" }}</div>
+    <div class="tile-foot"><span class="badge">{{ d.member_count }} member{{ d.member_count|pluralize }}</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">
+  <div class="empty-icon">{% icon "briefcase" %}</div>
+  <h3>No departments yet</h3>
+  <p class="muted">Create the departments your church runs, such as ushering or choir.</p>
+  <a class="btn btn-primary" href="{% url 'structure:department_add' %}">{% icon "plus" %} Create a department</a>
+</div>
+{% endif %}
+
+{% if archived_total %}
+<p class="section-gap"><a href="{% url 'structure:archived' %}">{% icon "archive" %} View archived ({{ archived_total }})</a></p>
+{% endif %}
+{% endblock %}

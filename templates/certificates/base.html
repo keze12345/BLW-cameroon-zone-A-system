@@ -1,0 +1,32 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{% block title %}Certificate{% endblock %}</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Ubuntu, "Segoe UI", Arial, sans-serif; color: #1b1f2a; background: #eee; }
+  .toolbar { padding: 12px; text-align: center; font-size: 14px; }
+  .toolbar button { padding: 8px 22px; background: #b50012; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  .page { width: 297mm; height: 210mm; margin: 0 auto; background: #fff; padding: 10mm; }
+  .frame { height: 100%; border: 2mm solid #c9972b; padding: 3mm; }
+  .inner { height: 100%; border: 0.5mm solid #b50012; text-align: center; padding: 10mm 18mm; display: flex; flex-direction: column; }
+  .logo { width: 24mm; height: 24mm; margin: 0 auto 3mm; }
+  .church { font-size: 7mm; font-weight: 700; color: #8e000e; }
+  .kind { margin-top: 5mm; font-size: 12mm; font-weight: 700; letter-spacing: 1mm; text-transform: uppercase; color: #b50012; }
+  .lead { margin-top: 7mm; font-size: 5mm; color: #555; }
+  .name { margin: 4mm 0; font-size: 13mm; font-weight: 700; border-bottom: 0.4mm solid #c9972b; display: inline-block; padding: 0 12mm 1mm; align-self: center; }
+  .text { font-size: 5.2mm; line-height: 1.6; }
+  .meta { margin-top: 4mm; font-size: 4mm; color: #555; }
+  .sign { margin-top: auto; display: flex; justify-content: space-around; font-size: 4mm; }
+  .sign div { width: 70mm; border-top: 0.4mm solid #333; padding-top: 1.5mm; }
+  @media print { body { background: #fff; } .toolbar { display: none; } .page { margin: 0; } }
+</style></head>
+<body>
+<div class="toolbar"><button onclick="window.print()">Print</button> &nbsp;A4 landscape, 100% scale, background graphics on.</div>
+<div class="page"><div class="frame"><div class="inner">
+  <img class="logo" src="{% static 'img/logo.png' %}" alt="">
+  <div class="church">{{ church.name }}</div>
+  <div class="kind">{% block kind %}{% endblock %}</div>
+  {% block body %}{% endblock %}
+  <div class="sign">{% block signatures %}<div>Pastor</div>{% endblock %}</div>
+</div></div></div>
+</body></html>

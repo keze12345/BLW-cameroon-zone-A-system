@@ -1,0 +1,19 @@
+{% extends "layouts/app.html" %}
+{% block title %}Usher logins · {{ brand.name }}{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'attendance:home' %}">← Attendance</a></p>
+<form method="post" class="card">
+  {% csrf_token %}
+  <h2 class="card-title">New usher login</h2>
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Create</button>
+</form>
+<div class="card section-gap register-wrap">
+  <table class="register">
+    {% for u in ushers %}
+    <tr><td>{{ u.username }}</td><td><form method="post">{% csrf_token %}<button class="link-danger" name="remove" value="{{ u.pk }}">Remove access</button></form></td></tr>
+    {% empty %}<tr><td class="muted">No ushers yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

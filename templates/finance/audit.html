@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}
+{% block title %}Audit log · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'finance:list' %}">← Finance</a></p>
+<div class="page-header"><h1>Audit log</h1><p class="muted">The last 200 changes. This log cannot be edited or deleted.</p></div>
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Change</th></tr>
+    {% for l in logs %}
+    <tr>
+      <td>{{ l.at|date:"j M Y H:i" }}</td>
+      <td>{{ l.user.get_username|default:"—" }}</td>
+      <td>{{ l.action }}</td>
+      <td>{{ l.model }} #{{ l.object_id }}</td>
+      <td class="muted">{% if l.before %}{{ l.before.status }} → {% endif %}{{ l.after.status|default:l.after.period }}{% if l.after.amount %} · {{ l.after.amount }} FCFA{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="muted">Nothing yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

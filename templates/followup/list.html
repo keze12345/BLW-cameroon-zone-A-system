@@ -1,0 +1,65 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Follow-up · {{ brand.name }}{% endblock %}
+{% block page_title %}Follow-up{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>Needs follow-up</h1>
+    <p class="muted">First-timers who have not returned, and members who missed {{ absent_after }} service{{ absent_after|pluralize }} in a row.</p>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="muted">Open cases</div><strong>{{ kpi.open }}</strong></div>
+  <div class="stat"><div class="muted">Not yet contacted</div><strong>{{ kpi.todo }}</strong></div>
+  <div class="stat"><div class="muted">First-timers</div><strong>{{ kpi.first_timers }}</strong></div>
+  <div class="stat"><div class="muted">Absent members</div><strong>{{ kpi.absent }}</strong></div>
+  <div class="stat"><div class="muted">Returned this month</div><strong>{{ kpi.returned }}</strong></div>
+</div>
+
+<form method="get" class="filters section-gap">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name or phone">
+  <select name="status">
+    {% for v, l in status_choices %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <select name="reason">
+    <option value="">All reasons</option>
+    {% for v, l in reason_choices %}<option value="{{ v }}" {% if v == reason %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap">
+  <table class="register">
+    <thead>
+      <tr><th>Person</th><th>Cell</th><th>Why</th><th>Last seen</th><th>Follow up by</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{% url 'followup:detail' r.pk %}"><strong>{{ r.person.full_name }}</strong></a></td>
+        <td>{{ r.cell_name|default:"—" }}</td>
+        <td>
+          {% if r.reason == "absent" %}Missed {{ r.missed }} in a row
+          {% else %}First visit, not back ({{ r.missed }} service{{ r.missed|pluralize }}){% endif %}
+        </td>
+        <td>{% if r.last_seen %}{{ r.last_seen|date:"j M Y" }}{% else %}—{% endif %}</td>
+        <td>{% if r.assigned_to %}{{ r.assigned_to.full_name }}{% else %}<span class="muted">Unassigned</span>{% endif %}</td>
+        <td><span class="badge {% if r.status == 'todo' %}late{% elif r.status == 'returned' %}ok{% endif %}">{{ r.get_status_display }}</span></td>
+        <td class="actions">
+          {% if r.wa and r.is_open %}<a class="btn btn-sm" href="{{ r.wa }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+          <a class="btn btn-sm" href="{% url 'followup:detail' r.pk %}">Open</a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted" style="padding: var(--space-4)">Nobody needs follow-up right now. This list builds itself from your attendance records, so make sure attendance is being taken at each service.</p>
+  {% endif %}
+</div>
+{% endblock %}

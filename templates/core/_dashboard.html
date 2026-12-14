@@ -1,0 +1,107 @@
+{% load ui %}
+<div class="stats">
+  <a class="stat" href="{% url 'attendance:home' %}">
+    <div class="stat-value">{% if dash.att %}{{ dash.att.last.count }}{% else %}—{% endif %}</div>
+    <div class="stat-label">Last service</div>
+    {% if dash.att %}<div class="stat-hint">
+      {{ dash.att.last.date|date:"D j M" }}{% if dash.att.delta is not None %} · {% if dash.att.delta > 0 %}+{% endif %}{{ dash.att.delta }} vs recent average{% endif %}
+    </div>{% endif %}
+  </a>
+  <a class="stat" href="{% url 'people:list' %}">
+    <div class="stat-value">{{ dash.new_people }}</div>
+    <div class="stat-label">New people this week</div>
+  </a>
+  <a class="stat" href="{% url 'cellreports:list' %}">
+    <div class="stat-value">{{ dash.saved_month }}</div>
+    <div class="stat-label">Souls saved this month</div>
+    <div class="stat-hint">From cell reports</div>
+  </a>
+  <a class="stat" href="{% url 'baptism:list' %}">
+    <div class="stat-value">{{ dash.baptised_month }}</div>
+    <div class="stat-label">Baptised this month</div>
+    <div class="stat-hint">{{ dash.baptism_upcoming }} scheduled</div>
+  </a>
+  <a class="stat" href="{% url 'foundation:list' %}">
+    <div class="stat-value">{{ dash.graduated_month }}</div>
+    <div class="stat-label">Foundation graduates</div>
+    <div class="stat-hint">This month</div>
+  </a>
+</div>
+
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">Attendance, recent services</h2>
+      <a href="{% url 'attendance:home' %}">Details</a>
+    </div>
+    {% if dash.att %}
+    <div class="dash-bars">
+      {% for s in dash.att.trend %}
+      <div class="dash-bar" title="{{ s.name }}">
+        <span class="dash-bar-n">{{ s.count }}</span>
+        <div class="dash-bar-track"><div class="dash-bar-fill" style="height: {{ s.pct }}%"></div></div>
+        <span class="dash-bar-l">{{ s.date|date:"j M" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">No attendance recorded yet. Take attendance at a service and the trend will appear here.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Needs your attention</h2></div>
+    <ul class="plain-list dash-attn">
+      <li><a href="{% url 'followup:list' %}"><strong>{{ dash.followup_todo }}</strong> people not yet contacted
+        <span class="muted">· {{ dash.followup_open }} open follow-up case{{ dash.followup_open|pluralize }}</span></a></li>
+      <li><a href="{% url 'cellreports:list' %}"><strong>{{ dash.awaiting_approval }}</strong> cell report{{ dash.awaiting_approval|pluralize }} awaiting approval</a></li>
+      <li><a href="{% url 'cellreports:list' %}"><strong>{{ dash.missing_cells|length }}</strong> of {{ dash.cells_total }} cells did not report last week
+        <span class="muted">({{ dash.week_label }})</span></a></li>
+    </ul>
+    {% if dash.missing_cells %}
+    <p class="muted" style="margin-top: var(--space-3)">Cells without a report:</p>
+    <ul class="plain-list">
+      {% for c in dash.missing_cells|slice:":6" %}
+      <li>{{ c.name }} <span class="muted">· {{ c.leader.full_name|default:"no leader assigned" }}</span></li>
+      {% endfor %}
+      {% if dash.missing_cells|length > 6 %}<li class="muted">and {{ dash.missing_cells|length|add:"-6" }} more</li>{% endif %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">Birthdays</h2>
+      <a href="{% url 'birthdays:list' %}">Open</a>
+    </div>
+    {% if dash.birthdays %}
+    <p><strong>{{ dash.birthdays|length }}</strong> in the next 7 days</p>
+    <ul class="plain-list">
+      {% for b in dash.birthdays|slice:":3" %}
+      <li>{{ b.person.full_name }} <span class="muted">· {% if b.today %}Today{% else %}{{ b.date|date:"D j M" }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No birthdays in the next 7 days.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">Foundation School</h2>
+      <a href="{% url 'foundation:list' %}">View all</a>
+    </div>
+    {% if dash.batches %}
+    <ul class="plain-list">
+      {% for b in dash.batches %}
+      <li><a href="{{ b.batch.get_absolute_url }}"><strong>{{ b.batch.name }}</strong>
+        <span class="muted">· {{ b.ongoing }} ongoing, {{ b.graduated }} graduated</span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No batch is running right now.</p>
+    {% endif %}
+  </section>
+</div>

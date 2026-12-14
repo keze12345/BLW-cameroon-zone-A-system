@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ cell.name }} · {{ brand.name }}{% endblock %}
+{% block page_title %}Cells{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'structure:overview' %}">{% icon "chevron-left" %} Back to structure</a></p>
+
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ cell.name }}</h1>
+    <p class="muted">{% if cell.senior_cell %}Under {{ cell.senior_cell.name }}{% else %}Not under a senior cell yet{% endif %}{% if not cell.is_active %} · Archived{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'structure:cell_edit' cell.pk %}">{% icon "edit" %} Edit</a>
+    <form method="post" action="{% url 'structure:archive' 'cell' cell.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-ghost" type="submit">{% icon "archive" %} {% if cell.is_active %}Archive{% else %}Restore{% endif %}</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Leadership</h2>
+    <div class="stack">
+      {% include "structure/_person_line.html" with label="Cell leader" person=cell.leader %}
+      {% include "structure/_person_line.html" with label="Bible class teacher" person=cell.bible_teacher %}
+    </div>
+    {% if cell.description %}<p class="muted section-gap">{{ cell.description }}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2 class="card-title">Members</h2>
+    <p class="stat-value">{{ memberships|length }}</p>
+    <p class="muted">Members are added by the cell leader.</p>
+  </section>
+</div>
+
+<section class="card section-gap">
+  <h2 class="card-title">Member list</h2>
+  {% if memberships %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Stage</th><th class="hide-sm">Phone</th><th class="hide-md">Added</th></tr></thead>
+      <tbody>
+        {% for m in memberships %}
+        <tr>
+          <td><a class="person-cell" href="{{ m.person.get_absolute_url }}">{% include "people/_avatar.html" with person=m.person %}<span><strong>{{ m.person.full_name }}</strong></span></a></td>
+          <td>{% include "people/_status_badge.html" with person=m.person %}</td>
+          <td class="hide-sm">{{ m.person.phone|default:"—" }}</td>
+          <td class="hide-md">{{ m.added_on|date:"j M Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No members yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% block title %}Count sheet · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'finance:counts' %}">← Count sheets</a></p>
+<div class="page-header page-header-row">
+  <div>
+    <h1>Count of {{ sheet.date|date:"j M Y" }}</h1>
+    <p class="muted">{{ sheet.service|default:"No service linked" }} · counted by {{ sheet.counter_one }} and {{ sheet.counter_two }}
+      · posted by {{ sheet.posted_by.get_username }} on {{ sheet.posted_at|date:"j M Y H:i" }}</p>
+  </div>
+  <button class="btn btn-ghost" type="button" onclick="window.print()">Print</button>
+</div>
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><th>Category</th><th>Purpose</th><th>FCFA</th></tr>
+    {% for l in lines %}<tr><td>{{ l.category.name }}</td><td>{{ l.purpose|default:"—" }}</td><td>{{ l.amount|floatformat:"0g" }}</td></tr>{% endfor %}
+    <tr><td colspan="2"><strong>Total</strong></td><td><strong>{{ sheet.total|floatformat:"0g" }}</strong></td></tr>
+  </table>
+</div>
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Entries created</h2>
+  <table class="register">
+    {% for t in entries %}<tr><td>{{ t.category.name }}{% if t.purpose %}: {{ t.purpose }}{% endif %}</td><td>{{ t.amount|floatformat:"0g" }}</td><td>{{ t.get_status_display }}</td></tr>{% endfor %}
+  </table>
+  <p><a href="{% url 'finance:list' %}?month={{ sheet.date|date:'Y-m' }}">Open these in Finance to approve</a></p>
+</div>
+{% endblock %}

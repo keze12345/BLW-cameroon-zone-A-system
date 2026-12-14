@@ -1,0 +1,13 @@
+{% extends "layouts/app.html" %}
+{% block title %}Partnership · {{ brand.name }}{% endblock %}
+{% block page_title %}Partnership{% endblock %}
+{% block content %}
+<div class="page-header"><h1>{{ view.heading }}</h1></div>
+<form method="post" class="card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}{% include "partials/_field.html" with field=field %}{% endif %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button>
+  <a class="btn btn-ghost" href="{% url 'partnership:summary' %}">Cancel</a>
+</form>
+{% endblock %}

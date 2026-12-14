@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Add first-timer · {{ brand.name }}{% endblock %}
+{% block page_title %}People{% endblock %}
+{% block content %}
+<div class="quick-card">
+  <div class="page-header">
+    <h1>Welcome a first-timer</h1>
+    <p class="muted">Takes under a minute. More details can be added later.</p>
+  </div>
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+    {% endif %}
+    {% include "partials/_field.html" with field=form.first_name %}
+    {% include "partials/_field.html" with field=form.last_name %}
+    {% include "partials/_field.html" with field=form.phone %}
+    {% include "partials/_field.html" with field=form.gender %}
+    {% include "partials/_field.html" with field=form.source %}
+    {% include "partials/_field.html" with field=form.invited_by %}
+    <div class="form-actions-inline">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="submit" name="next" value="again" class="btn btn-ghost">Save and add another</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

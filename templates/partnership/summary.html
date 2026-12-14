@@ -1,0 +1,83 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Partnership · {{ brand.name }}{% endblock %}
+{% block page_title %}Partnership{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <h1>Partnership dashboard</h1>
+  <div class="actions">
+    {% if user.is_superuser %}
+    <a class="btn btn-ghost" href="{% url 'partnership:arms' %}">Ministry arms</a>
+    {% endif %}
+    <a class="btn btn-primary" href="{% url 'partnership:add' %}">{% icon "plus" %} Record partnership</a>
+  </div>
+</div>
+
+<form method="get" class="actions">
+  <select name="year">
+    {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+  </select>
+  <select name="arm">
+    <option value="">All ministry arms</option>
+    {% for a in arms %}<option value="{{ a.pk }}" {% if arm == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+
+<div class="stats section-gap">
+  <div class="stat"><div class="muted">Total {{ year }} (FCFA)</div><div class="kpi">{{ total|floatformat:"0g" }}</div></div>
+  {% if this_month is not None %}<div class="stat"><div class="muted">This month (FCFA)</div><div class="kpi">{{ this_month|floatformat:"0g" }}</div></div>{% endif %}
+  <div class="stat"><div class="muted">Members who gave</div><div class="kpi">{{ givers }}</div></div>
+  {% if is_admin %}<div class="stat"><div class="muted">Outside cells and departments</div><div class="kpi">{{ outside|floatformat:"0g" }}</div></div>{% endif %}
+</div>
+
+<div class="card">
+  <h2 class="card-title">Month by month</h2>
+  <div class="months">
+    {% for m in months %}
+    <div class="month" title="{{ m.total|floatformat:'0g' }} FCFA">
+      <div class="month-bar"><span style="height: {{ m.pct }}%"></span></div>
+      <small>{{ m.label }}</small>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="dash-grid section-gap">
+  {% for title, rows in sections %}
+  <div class="card">
+    <h2 class="card-title">{{ title }}</h2>
+    {% for r in rows %}
+    <div class="bar-row">
+      <div class="bar-label">
+        {% if r.url %}<a href="{{ r.url }}?year={{ year }}&arm={{ arm }}">{{ r.name }}</a>{% else %}<span>{{ r.name }}</span>{% endif %}
+        <strong>{{ r.total|floatformat:"0g" }}</strong>
+      </div>
+      <div class="bar"><span style="width: {{ r.pct }}%"></span></div>
+    </div>
+    {% empty %}
+    <p class="muted">Nothing to show.</p>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Recent records</h2>
+  <table class="register">
+    <tr><th>Date</th><th>Giver</th><th>Given as</th><th>Arm</th><th>FCFA</th><th></th></tr>
+    {% for r in records %}
+    <tr>
+      <td>{{ r.date|date:"j M Y" }}</td>
+      <td>{{ r.giver }}</td>
+      <td>{{ r.given_as }}</td>
+      <td>{{ r.arm.name }}</td>
+      <td>{{ r.amount|floatformat:"0g" }}</td>
+      <td>{% if r.editable %}<a href="{% url 'partnership:edit' r.pk %}">Edit</a>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="muted">No records yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

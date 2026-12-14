@@ -1,0 +1,12 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Access denied · {{ brand.name }}{% endblock %}
+{% block page_title %}Access denied{% endblock %}
+{% block content %}
+<div class="card empty">
+  <div class="empty-icon">{% icon "lock" %}</div>
+  <h1>You do not have access to this page</h1>
+  <p class="muted">If you think this is a mistake, please speak to your pastor or church secretary.</p>
+  <a class="btn btn-primary" href="{% url 'home' %}">Back to dashboard</a>
+</div>
+{% endblock %}

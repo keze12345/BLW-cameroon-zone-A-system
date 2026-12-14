@@ -1,0 +1,64 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Archived · {{ brand.name }}{% endblock %}
+{% block page_title %}Cells{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'structure:overview' %}">{% icon "chevron-left" %} Back to structure</a></p>
+<div class="page-header">
+  <h1>Archived</h1>
+  <p class="muted">Archived items keep their history. Restore one to bring it back.</p>
+</div>
+
+{% if not senior_cells and not cells and not departments %}
+<div class="card empty">
+  <div class="empty-icon">{% icon "archive" %}</div>
+  <h3>Nothing archived</h3>
+  <p class="muted">Archived senior cells, cells and departments will appear here.</p>
+</div>
+{% endif %}
+
+{% if senior_cells %}
+<section class="card structure-card">
+  <h2 class="card-title">Senior cells</h2>
+  {% for item in senior_cells %}
+  <div class="list-row">
+    <strong>{{ item.name }}</strong>
+    <form method="post" action="{% url 'structure:archive' 'senior-cell' item.pk %}">
+      {% csrf_token %}<input type="hidden" name="next" value="archived">
+      <button class="btn btn-ghost btn-sm" type="submit">Restore</button>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if cells %}
+<section class="card structure-card">
+  <h2 class="card-title">Cells</h2>
+  {% for item in cells %}
+  <div class="list-row">
+    <span><strong>{{ item.name }}</strong>{% if item.senior_cell %} <span class="muted">· {{ item.senior_cell.name }}</span>{% endif %}</span>
+    <form method="post" action="{% url 'structure:archive' 'cell' item.pk %}">
+      {% csrf_token %}<input type="hidden" name="next" value="archived">
+      <button class="btn btn-ghost btn-sm" type="submit">Restore</button>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if departments %}
+<section class="card structure-card">
+  <h2 class="card-title">Departments</h2>
+  {% for item in departments %}
+  <div class="list-row">
+    <strong>{{ item.name }}</strong>
+    <form method="post" action="{% url 'structure:archive' 'department' item.pk %}">
+      {% csrf_token %}<input type="hidden" name="next" value="archived">
+      <button class="btn btn-ghost btn-sm" type="submit">Restore</button>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

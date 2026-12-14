@@ -1,0 +1,18 @@
+{% extends "layouts/app.html" %}
+{% block title %}New weekly report · {{ brand.name }}{% endblock %}
+{% block page_title %}Cell Reports{% endblock %}
+{% block content %}
+<div class="page-header"><h1>New weekly report</h1></div>
+<form method="post" class="card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <datalist id="types">
+    <option value="Wednesday meeting"><option value="Friday meeting"><option value="Sunday meeting">
+    <option value="Cell meeting"><option value="Bible study"><option value="Prayer meeting"><option value="Outreach">
+  </datalist>
+  <p class="muted">Record each Wednesday, Friday and Sunday meeting as its own report.</p>
+  <button class="btn btn-primary" type="submit">Start report</button>
+  <a class="btn btn-ghost" href="{% url 'cellreports:list' %}">Cancel</a>
+</form>
+{% endblock %}

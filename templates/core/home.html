@@ -1,0 +1,77 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Dashboard · {{ brand.name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ greeting }}, {{ user.first_name|default:user.username }}</h1>
+    <p class="muted">{{ user.church|default:"No church assigned" }}</p>
+  </div>
+  {% if is_church_staff %}
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'people:add' %}">{% icon "plus" %} Add person</a>
+    <a class="btn btn-primary" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if is_church_staff %}
+<div class="stats">
+  {% for s in stats %}
+  <a class="stat" href="{{ s.url }}">
+    <div class="stat-value">{{ s.value }}</div>
+    <div class="stat-label">{{ s.label }}</div>
+    {% if s.hint %}<div class="stat-hint">{{ s.hint }}</div>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+
+{% include "core/_dashboard.html" %}
+
+<section class="card section-gap">
+  <div class="card-head">
+    <h2 class="card-title">Recently added</h2>
+    <a href="{% url 'people:list' %}">View all</a>
+  </div>
+  {% if recent_people %}
+  <ul class="plain-list">
+    {% for p in recent_people %}
+    <li>
+      <a class="person-row" href="{{ p.get_absolute_url }}">
+        {% include "people/_avatar.html" with person=p %}
+        <span class="person-row-main">
+          <strong>{{ p.full_name }}</strong>
+          <small class="muted">Added {{ p.created_at|timesince }} ago</small>
+        </span>
+        {% include "people/_status_badge.html" with person=p %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% icon "user-plus" %}</div>
+    <h3>No one registered yet</h3>
+    <p class="muted">Start by welcoming your first visitor.</p>
+    <a class="btn btn-primary" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>
+  </div>
+  {% endif %}
+</section>
+{% else %}
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Your profile</h2>
+    <dl class="dl">
+      <dt>Church</dt><dd>{{ user.church|default:"Not assigned" }}</dd>
+      <dt>Role</dt><dd><span class="badge">{{ user.get_role_display }}</span></dd>
+      <dt>Username</dt><dd>{{ user.username }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Getting started</h2>
+    <p class="muted">More tools for your role will appear here as we build them.</p>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

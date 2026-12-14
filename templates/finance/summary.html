@@ -1,0 +1,65 @@
+{% extends "layouts/app.html" %}
+{% block title %}Monthly summary · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'finance:list' %}?month={{ month }}">← Finance</a></p>
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ month_date|date:"F Y" }}</h1>
+    <p class="muted">Approved entries only.{% if period.is_closed %} Closed {{ period.closed_at|date:"j M Y" }}.{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="?month={{ prev }}">← Previous</a>
+    <a class="btn btn-ghost" href="?month={{ next }}">Next →</a>
+  </div>
+</div>
+
+{% if pending %}<div class="card section-gap"><strong>{{ pending }}</strong> entr{{ pending|pluralize:"y,ies" }} still await approval and are not counted below.</div>{% endif %}
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Income</h2>
+  <table class="register">
+    {% for name, amount in income_rows %}<tr><td>{{ name }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>
+    {% empty %}<tr><td class="muted">Nothing approved.</td></tr>{% endfor %}
+    <tr><td><strong>Total income</strong></td><td><strong>{{ income|floatformat:"0g" }}</strong></td></tr>
+  </table>
+</div>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Expenses</h2>
+  <table class="register">
+    {% for name, amount in expense_rows %}<tr><td>{{ name }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>
+    {% empty %}<tr><td class="muted">Nothing approved.</td></tr>{% endfor %}
+    <tr><td><strong>Total expenses</strong></td><td><strong>{{ expense|floatformat:"0g" }}</strong></td></tr>
+  </table>
+</div>
+
+{% if seeds %}
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Special seeds by purpose</h2>
+  <table class="register">
+    {% for purpose, amount in seeds %}<tr><td>{{ purpose }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Net and comparison</h2>
+  <table class="register">
+    <tr><th></th><th>This month</th><th>Last month</th></tr>
+    <tr><td>Income</td><td>{{ income|floatformat:"0g" }}</td><td>{{ prev_income|floatformat:"0g" }}</td></tr>
+    <tr><td>Expenses</td><td>{{ expense|floatformat:"0g" }}</td><td>{{ prev_expense|floatformat:"0g" }}</td></tr>
+    <tr><td><strong>Net</strong></td><td><strong>{{ net|floatformat:"0g" }}</strong></td><td>{{ prev_net|floatformat:"0g" }}</td></tr>
+  </table>
+  <p class="muted">Partnership giving this month (from the Partnership module, not included above):
+    <strong>{{ partnership|floatformat:"0g" }} FCFA</strong></p>
+</div>
+
+{% if is_pastor and not period.is_closed %}
+<form method="post" action="{% url 'finance:close' %}" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="month" value="{{ month }}">
+  <p>Closing locks this month: no new entries, edits or voids. Corrections go in the current month.</p>
+  <button class="btn btn-primary" type="submit">Close {{ month_date|date:"F Y" }}</button>
+</form>
+{% endif %}
+{% endblock %}

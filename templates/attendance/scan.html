@@ -1,0 +1,18 @@
+{% extends "layouts/app.html" %}
+{% block title %}Scan · {{ brand.name }}{% endblock %}
+{% block page_title %}Scan{% endblock %}
+{% block content %}
+<div class="card scan-card">
+  {% include "people/_avatar.html" with person=person %}
+  <h1>{{ person.full_name }}</h1>
+  {% if not service %}
+  <p class="field-error">No service is open.</p>
+  {% elif row %}
+  <p><span class="badge">{% if created %}Marked present{% else %}Already checked in at {{ row.marked_at|time:"H:i" }}{% endif %}</span></p>
+  <p class="muted">{{ service }}</p>
+  {% else %}
+  <form method="post" id="scan-form">{% csrf_token %}<button class="btn btn-primary" type="submit">Mark present</button></form>
+  <script>document.getElementById("scan-form").submit();</script>
+  {% endif %}
+</div>
+{% endblock %}

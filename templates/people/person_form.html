@@ -1,0 +1,73 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ heading }} · {{ brand.name }}{% endblock %}
+{% block page_title %}People{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ cancel_url }}">{% icon "chevron-left" %} Back</a></p>
+<div class="page-header">
+  <h1>{{ heading }}</h1>
+  <p class="muted">Fields marked * are required. Everything else can be added later.</p>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+  {% endif %}
+
+  <section class="card form-card">
+    <h2 class="card-title">Photo and name</h2>
+    <div class="photo-field">
+      <div class="photo-preview" data-photo-preview {% if form.instance.photo %}style="background-image:url('{{ form.instance.photo.url }}')"{% endif %}>
+        {% if not form.instance.photo %}{% icon "camera" %}{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo.id_for_label }}">Photo</label>
+        {{ form.photo }}
+        <p class="help">Optional. A clear photo helps leaders recognise and follow up.</p>
+        {% for e in form.photo.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </div>
+    </div>
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.first_name %}
+      {% include "partials/_field.html" with field=form.last_name %}
+    </div>
+  </section>
+
+  <section class="card form-card">
+    <h2 class="card-title">Contact</h2>
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.phone %}
+      {% include "partials/_field.html" with field=form.whatsapp %}
+      {% include "partials/_field.html" with field=form.email %}
+      {% include "partials/_field.html" with field=form.address %}
+    </div>
+  </section>
+
+  <section class="card form-card">
+    <h2 class="card-title">Personal</h2>
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.gender %}
+      {% include "partials/_field.html" with field=form.date_of_birth %}
+      {% include "partials/_field.html" with field=form.marital_status %}
+      {% include "partials/_field.html" with field=form.occupation %}
+    </div>
+  </section>
+
+  <section class="card form-card">
+    <h2 class="card-title">Church</h2>
+    <div class="form-grid">
+      {% include "partials/_field.html" with field=form.status %}
+      {% include "partials/_field.html" with field=form.joined_on %}
+      {% include "partials/_field.html" with field=form.source %}
+      {% include "partials/_field.html" with field=form.invited_by %}
+    </div>
+    {% include "partials/_field.html" with field=form.notes %}
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ cancel_url }}">Cancel</a>
+    <button class="btn btn-primary" type="submit">Save</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block body %}
+<div class="auth">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <img class="brand-logo brand-logo-lg" src="{% static 'img/logo.png' %}"
+           alt="{{ brand.name }} logo" width="88" height="88">
+      <div class="brand-name">{{ brand.name }}</div>
+      <div class="brand-sub">{{ brand.product }}</div>
+      <div class="brand-region">{{ brand.region }}</div>
+    </div>
+    {% include "partials/_messages.html" %}
+    {% block auth_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

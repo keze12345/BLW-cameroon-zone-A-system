@@ -1,0 +1,73 @@
+{% load static ui %}
+{% url 'home' as home_url %}
+{% url 'people:list' as people_url %}
+<aside class="sidebar" id="sidebar" data-sidebar>
+  <div class="brand">
+    <img class="brand-logo" src="{% static 'img/logo.png' %}"
+         alt="{{ brand.name }} logo" width="40" height="40">
+    <div>
+      <div class="brand-name">{{ brand.name }}</div>
+      <div class="brand-sub">{{ user.church|default:"No church assigned" }}</div>
+    </div>
+  </div>
+  {% if is_church_staff %}
+  <a class="btn btn-primary btn-block" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>
+  {% endif %}
+  <nav class="nav" aria-label="Main">
+    <a href="{{ home_url }}" class="nav-link {% if request.path == home_url %}is-active{% endif %}">{% icon "grid" %} Dashboard</a>
+    {% if is_church_staff %}
+    <a href="{{ people_url }}" class="nav-link {% if request.resolver_match.namespace == 'people' %}is-active{% endif %}">{% icon "users" %} People</a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a href="{% url 'structure:overview' %}" class="nav-link {% if request.resolver_match.namespace == 'structure' and 'department' not in request.path %}is-active{% endif %}">{% icon "layers" %} Cells</a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a href="{% url 'structure:departments' %}" class="nav-link {% if request.resolver_match.namespace == 'structure' and 'department' in request.path %}is-active{% endif %}">{% icon "briefcase" %} Departments</a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a href="{% url 'foundation:list' %}" class="nav-link {% if request.resolver_match.namespace == 'foundation' %}is-active{% endif %}">{% icon "book-open" %} Foundation School</a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a href="{% url 'baptism:list' %}" class="nav-link {% if request.resolver_match.namespace == 'baptism' %}is-active{% endif %}">{% icon "droplet" %} Baptism</a>
+    {% endif %}
+    {% load partnership_tags %}
+    {% if user|uses_partnership %}
+    <a href="{% url 'partnership:summary' %}" class="nav-link {% if request.resolver_match.namespace == 'partnership' %}is-active{% endif %}">{% icon "gift" %} Partnership</a>
+    {% endif %}
+    {% load partnership_tags %}
+    {% if user|is_leader %}
+    <a href="{% url 'leaders:members' %}" class="nav-link {% if request.resolver_match.namespace == 'leaders' and request.resolver_match.url_name != 'logins' %}is-active{% endif %}">{% icon "user" %} My Members</a>
+    {% endif %}
+    {% if user.is_superuser %}
+    <a href="{% url 'leaders:logins' %}" class="nav-link {% if request.resolver_match.url_name == 'logins' %}is-active{% endif %}">{% icon "key" %} Leader Logins</a>
+    {% endif %}
+    {% load partnership_tags %}
+    {% if user|uses_partnership %}
+    <a href="{% url 'messaging:list' %}" class="nav-link {% if request.resolver_match.namespace == 'messaging' %}is-active{% endif %}">{% icon "message" %} Messages</a>
+    {% endif %}
+    {% load finance_tags %}
+    {% if user|uses_finance %}
+    <a href="{% url 'finance:list' %}" class="nav-link {% if request.resolver_match.namespace == 'finance' %}is-active{% endif %}">{% icon "briefcase" %} Finance</a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a href="{% url 'awards:board' %}" class="nav-link {% if request.resolver_match.namespace == 'awards' %}is-active{% endif %}">{% icon "gift" %} Awards</a>
+    {% endif %}
+    {% load attendance_tags %}
+    {% if user|uses_attendance %}
+    <a href="{% url 'attendance:home' %}" class="nav-link {% if request.resolver_match.namespace == 'attendance' %}is-active{% endif %}">{% icon "check" %} Attendance</a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a href="{% url 'cards:list' %}" class="nav-link {% if request.resolver_match.namespace == 'cards' %}is-active{% endif %}">{% icon "id" %} Member Cards</a>
+    {% endif %}
+    {% load cellreport_tags %}
+    {% if user|uses_cell_reports %}
+    <a href="{% url 'cellreports:list' %}" class="nav-link {% if request.resolver_match.namespace == 'cellreports' %}is-active{% endif %}">{% icon "clipboard" %} Cell Reports</a>
+    {% endif %}
+    {% load followup_tags %}
+    {% if user|uses_followup %}
+    <a href="{% url 'followup:list' %}" class="nav-link {% if request.resolver_match.namespace == 'followup' %}is-active{% endif %}">{% icon "user-plus" %} Follow-up</a>
+    <a href="{% url 'birthdays:list' %}" class="nav-link {% if request.resolver_match.namespace == 'birthdays' %}is-active{% endif %}">{% icon "gift" %} Birthdays</a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-footer muted">{{ brand.product }}</div>
+</aside>

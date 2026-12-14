@@ -1,0 +1,113 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ person.full_name }} · {{ brand.name }}{% endblock %}
+{% block page_title %}People{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'people:list' %}">{% icon "chevron-left" %} Back to people</a></p>
+
+<section class="card">
+  <div class="profile">
+    {% include "people/_avatar.html" with person=person size="avatar-lg" %}
+    <div class="profile-main">
+      <h1 class="profile-name">{{ person.full_name }}</h1>
+      <div class="profile-meta">
+        {% include "people/_status_badge.html" with person=person %}
+        {% if person.age %}<span>{{ person.age }} years old</span>{% endif %}
+        {% if person.occupation %}<span>{{ person.occupation }}</span>{% endif %}
+        <span>Joined {{ person.joined_on|date:"j F Y" }}</span>
+      </div>
+    </div>
+    <div class="actions">
+      {% if person.tel_link %}<a class="btn btn-ghost" href="{{ person.tel_link }}">{% icon "phone" %} Call</a>{% endif %}
+      {% if person.whatsapp_link %}<a class="btn btn-ghost" href="{{ person.whatsapp_link }}" target="_blank" rel="noopener">{% icon "message" %} WhatsApp</a>{% endif %}
+      <a class="btn btn-primary" href="{% url 'people:edit' person.pk %}">{% icon "edit" %} Edit</a>
+    </div>
+  </div>
+
+  <ol class="stepper" aria-label="Journey">
+    {% for step in person.journey %}
+    <li class="step is-{{ step.state }}">
+      <span class="step-dot">{% if step.state == "done" %}{% icon "check" %}{% else %}{{ forloop.counter }}{% endif %}</span>
+      <span class="step-label">{{ step.label }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+
+  <div class="stage-actions">
+    {% if person.next_status %}
+    <form method="post" action="{% url 'people:status' person.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="{{ person.next_status }}">
+      <button class="btn btn-primary" type="submit">Move to {{ person.next_status_label|lower }} {% icon "arrow-right" %}</button>
+    </form>
+    {% endif %}
+    {% if person.status == "inactive" %}
+    <form method="post" action="{% url 'people:status' person.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="member">
+      <button class="btn btn-ghost" type="submit">Reactivate as member</button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'people:status' person.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="inactive">
+      <button class="btn btn-ghost" type="submit">Mark inactive</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid-2 section-gap">
+  <section class="card">
+    <h2 class="card-title">Contact</h2>
+    <dl class="dl">
+      <dt>Phone</dt><dd>{{ person.phone|default:"—" }}</dd>
+      <dt>WhatsApp</dt><dd>{{ person.whatsapp|default:person.phone|default:"—" }}</dd>
+      <dt>Email</dt><dd>{{ person.email|default:"—" }}</dd>
+      <dt>Address</dt><dd>{{ person.address|default:"—" }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Personal</h2>
+    <dl class="dl">
+      <dt>Gender</dt><dd>{{ person.get_gender_display|default:"—" }}</dd>
+      <dt>Date of birth</dt><dd>{{ person.date_of_birth|date:"j F Y"|default:"—" }}</dd>
+      <dt>Marital status</dt><dd>{{ person.get_marital_status_display|default:"—" }}</dd>
+      <dt>Occupation</dt><dd>{{ person.occupation|default:"—" }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Church</h2>
+    <dl class="dl">
+      <dt>Joined</dt><dd>{{ person.joined_on|date:"j F Y" }}</dd>
+      <dt>How they came</dt><dd>{{ person.get_source_display|default:"—" }}</dd>
+      <dt>Invited by</dt><dd>{{ person.invited_by|default:"—" }}</dd>
+      <dt>Registered by</dt><dd>{% if person.created_by %}{{ person.created_by.get_full_name|default:person.created_by.username|default:"—" }}{% else %}—{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Cell and departments</h2>
+    <dl class="dl">
+      <dt>Cell</dt>
+      <dd>{% if person.cell_membership %}<a href="{{ person.cell_membership.cell.get_absolute_url }}">{{ person.cell_membership.cell.name }}</a>{% if person.cell_membership.cell.senior_cell %} <span class="muted">· {{ person.cell_membership.cell.senior_cell.name }}</span>{% endif %}{% else %}Not in a cell yet{% endif %}</dd>
+      <dt>Departments</dt>
+      <dd>{% for m in person.department_memberships.all %}<a href="{{ m.department.get_absolute_url }}">{{ m.department.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd>
+      {% if person.led_senior_cells.all or person.led_cells.all or person.taught_cells.all or person.led_departments.all %}
+      <dt>Roles</dt>
+      <dd class="role-list">
+        {% for x in person.led_senior_cells.all %}<span class="badge">Senior cell leader · {{ x.name }}</span>{% endfor %}
+        {% for x in person.led_cells.all %}<span class="badge">Cell leader · {{ x.name }}</span>{% endfor %}
+        {% for x in person.taught_cells.all %}<span class="badge">Bible class teacher · {{ x.name }}</span>{% endfor %}
+        {% for x in person.led_departments.all %}<span class="badge">Department head · {{ x.name }}</span>{% endfor %}
+      </dd>
+      {% endif %}
+    </dl>
+  </section>
+  {% if person.notes %}
+  <section class="card">
+    <h2 class="card-title">Notes</h2>
+    <p>{{ person.notes|linebreaksbr }}</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

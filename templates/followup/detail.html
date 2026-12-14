@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ fu.person.full_name }} · Follow-up · {{ brand.name }}{% endblock %}
+{% block page_title %}Follow-up{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ fu.person.full_name }}</h1>
+    <p class="muted">
+      {% if fu.reason == "absent" %}Missed {{ fu.missed }} service{{ fu.missed|pluralize }} in a row
+      {% else %}First-timer who has not returned{% endif %}
+      · opened {{ fu.opened_on|date:"j M Y" }}
+    </p>
+  </div>
+  <div class="actions">
+    {% if wa %}<a class="btn btn-primary" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+    {% if fu.person.phone %}<a class="btn" href="tel:{{ fu.person.phone }}">Call {{ fu.person.phone }}</a>{% endif %}
+    <a class="btn" href="{% url 'followup:list' %}">Back to list</a>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <div class="card">
+    <h3>Details</h3>
+    <p><span class="muted">Status:</span> <span class="badge {% if fu.status == 'todo' %}late{% elif fu.status == 'returned' %}ok{% endif %}">{{ fu.get_status_display }}</span></p>
+    <p><span class="muted">Cell:</span> {{ cell.name|default:"—" }}</p>
+    <p><span class="muted">Follow up by:</span> {% if fu.assigned_to %}{{ fu.assigned_to.full_name }}{% else %}Unassigned{% endif %}</p>
+    <p><span class="muted">Last seen:</span> {% if fu.last_seen %}{{ fu.last_seen|date:"j M Y" }}{% else %}—{% endif %}</p>
+    <p><span class="muted">Phone:</span> {{ fu.person.phone|default:"—" }}</p>
+    <p><span class="muted">Address:</span> {{ fu.person.address|default:"—" }}</p>
+    {% if fu.closed_on %}<p><span class="muted">Closed:</span> {{ fu.closed_on|date:"j M Y" }}</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Log a contact</h3>
+    <form method="post">
+      {% csrf_token %}
+      <p><label for="{{ form.action.id_for_label }}">{{ form.action.label }}</label><br>{{ form.action }}</p>
+      <p><label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label><br>{{ form.note }}</p>
+      <p><label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label><br>{{ form.status }}</p>
+      {{ form.non_field_errors }}
+      <button class="btn btn-primary" type="submit">Save</button>
+    </form>
+  </div>
+</div>
+
+<div class="card section-gap">
+  <h3>History</h3>
+  {% for log in logs %}
+    <div class="fu-log">
+      <strong>{{ log.get_action_display }}</strong>
+      <span class="muted">· {{ log.created_at|date:"j M Y, H:i" }}{% if log.by %} · {{ log.by.get_full_name|default:log.by.username }}{% endif %}</span>
+      {% if log.note %}<div>{{ log.note|linebreaksbr }}</div>{% endif %}
+    </div>
+  {% empty %}
+    <p class="muted">No contact logged yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

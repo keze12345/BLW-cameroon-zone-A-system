@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <h1>Foundation School</h1>
+  <a class="btn btn-primary" href="{% url 'foundation:add' %}">{% icon "plus" %} New class</a>
+</div>
+<div class="tile-grid">
+  {% for batch in batches %}
+  <a class="tile" href="{{ batch.get_absolute_url }}">
+    <div class="tile-title">{{ batch.name }}</div>
+    <div class="tile-meta">{% icon "user" %} {{ batch.teacher.full_name|default:"No teacher yet" }}</div>
+    <div class="tile-meta">Started {{ batch.start_date|date:"j M Y" }}</div>
+    <div class="tile-foot"><span class="badge">{{ batch.total }} enrolled · {{ batch.graduates }} graduated</span></div>
+  </a>
+  {% empty %}
+  <p class="muted">No classes yet. Create the first one.</p>
+  {% endfor %}
+</div>
+{% endblock %}

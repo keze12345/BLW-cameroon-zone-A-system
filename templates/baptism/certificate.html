@@ -1,0 +1,10 @@
+{% extends "certificates/base.html" %}
+{% block title %}Baptism certificate{% endblock %}
+{% block kind %}Certificate of Baptism{% endblock %}
+{% block body %}
+<div class="lead">This is to certify that</div>
+<div class="name">{{ record.person.full_name }}</div>
+<div class="text">was baptised in water on <strong>{{ record.date|date:"j F Y" }}</strong>{% if record.holy_ghost %}<br>and has received the baptism of the Holy Ghost{% endif %}.</div>
+<div class="meta">Register no. {{ record.register_number }}</div>
+{% endblock %}
+{% block signatures %}<div>Pastor</div><div>Officiating minister{% if record.minister %}: {{ record.minister }}{% endif %}</div>{% endblock %}

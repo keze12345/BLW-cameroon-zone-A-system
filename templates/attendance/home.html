@@ -1,0 +1,113 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Attendance · {{ brand.name }}{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>{% if is_admin %}Attendance dashboard{% else %}Attendance{% endif %}</h1>
+    <p class="muted">{% if current %}Open now: <strong>{{ current }}</strong>{% else %}No service is open.{% endif %}</p>
+  </div>
+  <div class="actions">
+    {% if user.is_superuser %}<a class="btn btn-ghost" href="{% url 'attendance:ushers' %}">Usher logins</a>{% endif %}
+    {% if can_check_in %}<a class="btn btn-primary" href="{% url 'attendance:desk' %}">{% icon "check" %} Check-in desk</a>{% endif %}
+  </div>
+</div>
+
+{% if is_admin and selected %}
+<form method="get" class="actions">
+  <select name="service" onchange="this.form.submit()">
+    {% for s in choices %}<option value="{{ s.pk }}" {% if s.pk == selected.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <a class="btn btn-ghost" href="{% url 'attendance:report' selected.pk %}">Full report and absentees</a>
+</form>
+
+<div class="stats section-gap">
+  <div class="stat"><div class="muted">Present</div><div class="kpi">{{ present }}</div></div>
+  <div class="stat"><div class="muted">Absent</div><div class="kpi">{{ absent }}</div></div>
+  <div class="stat"><div class="muted">Attendance rate</div><div class="kpi">{{ rate }}%</div></div>
+  <div class="stat"><div class="muted">Average, last {{ trend|length }}</div><div class="kpi">{{ average }}</div></div>
+  <div class="stat"><div class="muted">First-timers</div><div class="kpi">{{ first_timers }}</div></div>
+</div>
+
+<div class="card">
+  <h2 class="card-title">Last services</h2>
+  <div class="months" style="grid-template-columns: repeat({{ trend|length }}, 1fr)">
+    {% for s in trend %}
+    <div title="{{ s }}">
+      <strong>{{ s.count }}</strong>
+      <div class="month-bar"><span style="height: {{ s.pct }}%"></span></div>
+      <small>{{ s.date|date:"j M" }}</small>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Per cell</h2>
+  <table class="register">
+    <thead><tr><th>Senior cell</th><th>Cell</th><th>Present</th><th>Absent</th><th>Rate</th></tr></thead>
+    <tbody>
+      {% for r in cell_rows %}
+      <tr><td>{{ r.subtitle }}</td><td>{{ r.name }}</td><td>{{ r.present }} of {{ r.total }}</td><td>{{ r.absent }}</td>
+        <td><div class="bar rate"><span style="width: {{ r.pct }}%"></span></div> {{ r.pct }}%</td></tr>
+      {% empty %}<tr><td colspan="5" class="muted">No cells yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Per department</h2>
+  <table class="register">
+    <thead><tr><th>Department</th><th>Present</th><th>Absent</th><th>Rate</th></tr></thead>
+    <tbody>
+      {% for r in dept_rows %}
+      <tr><td>{{ r.name }}</td><td>{{ r.present }} of {{ r.total }}</td><td>{{ r.absent }}</td>
+        <td><div class="bar rate"><span style="width: {{ r.pct }}%"></span></div> {{ r.pct }}%</td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">No departments yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if cells or departments %}
+<div class="card section-gap">
+  <h2 class="card-title">Take attendance</h2>
+  <div class="actions">
+    {% for c in cells %}<a class="btn btn-ghost" href="{% url 'attendance:rollcall' 'cell' c.pk %}">{{ c.name }}</a>{% endfor %}
+    {% for d in departments %}<a class="btn btn-ghost" href="{% url 'attendance:rollcall' 'department' d.pk %}">{{ d.name }}</a>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if is_admin %}
+<form method="post" class="card section-gap">
+  {% csrf_token %}
+  <h2 class="card-title">Open a service</h2>
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Open service</button>
+</form>
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Service history</h2>
+  <table class="register">
+    <thead><tr><th>Date</th><th>Service</th><th>Present</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in services %}
+      <tr>
+        <td>{{ s.date|date:"D j M Y" }}</td>
+        <td><a href="{% url 'attendance:report' s.pk %}">{{ s.name }}</a></td>
+        <td>{{ s.present }}</td>
+        <td>
+          <form method="post" action="{% url 'attendance:toggle' s.pk %}" class="row-actions">
+            {% csrf_token %}<span class="badge">{% if s.is_open %}Open{% else %}Closed{% endif %}</span>
+            <button class="btn btn-ghost btn-sm" type="submit">{% if s.is_open %}Close{% else %}Reopen{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="4" class="muted">No services yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
