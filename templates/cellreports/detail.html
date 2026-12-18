@@ -14,6 +14,7 @@
     <span class="badge {% if report.status == 'reviewed' %}ok{% endif %}">{{ report.get_status_display }}</span>
     <button type="button" class="btn btn-ghost" onclick="window.print()">Print</button>
     {% if can_edit %}<a class="btn btn-primary" href="{% url 'cellreports:edit' report.pk %}">Edit report</a>{% endif %}
+    {% if is_church_staff %}<a class="btn btn-ghost" href="{% url 'confirm_delete' 'cell-report' report.pk %}">Delete</a>{% endif %}
     {% if can_approve and report.status == 'submitted' %}
     <form method="post" action="{% url 'cellreports:approve' report.pk %}">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn btn-primary" type="submit">Approve report</button></form>
     {% elif can_approve and report.status == 'reviewed' %}

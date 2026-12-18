@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% block title %}Setup · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+{% include "finance/_tabs.html" %}
+<div class="page-header"><h1>Finance department</h1>
+  <p class="muted">The head and the members of this department can record money and approve entries that someone else recorded. The pastor always can.</p></div>
+
+<div class="card section-gap">
+  {% if current %}
+  <p>Now: <strong>{{ current.department.name }}</strong>
+    · Head: <strong>{{ current.department.head.full_name|default:"not appointed" }}</strong>
+    · {{ members }} member{{ members|pluralize }}</p>
+  {% if not current.department.head %}<p class="notice">This department has no head yet. Appoint one under Cells &amp; Departments so someone can sign in to Finance.</p>{% endif %}
+  {% else %}
+  <p class="notice">No finance department has been chosen. Only the pastor can use Finance until you choose one.</p>
+  {% endif %}
+
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <select name="department" aria-label="Finance department" required>
+      <option value="">Choose a department</option>
+      {% for d in departments %}<option value="{{ d.pk }}" {% if current and current.department_id == d.pk %}selected{% endif %}>{{ d.name }}{% if d.head %} (head: {{ d.head.full_name }}){% endif %}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Save</button>
+  </form>
+</div>
+{% endblock %}

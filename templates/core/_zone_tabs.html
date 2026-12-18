@@ -1,0 +1,7 @@
+{% with un=request.resolver_match.url_name %}
+<div class="tabs">
+  <a class="tab {% if un == 'zone_dashboard' %}is-active{% endif %}" href="{% url 'zone_dashboard' %}">Dashboard</a>
+  <a class="tab {% if un == 'zone_churches' %}is-active{% endif %}" href="{% url 'zone_churches' %}">Churches</a>
+  <a class="tab {% if un == 'zone_logins' %}is-active{% endif %}" href="{% url 'zone_logins' %}">Church logins</a>
+</div>
+{% endwith %}

@@ -1,19 +1,71 @@
 {% extends "layouts/app.html" %}
-{% block title %}Usher logins · {{ brand.name }}{% endblock %}
-{% block page_title %}Attendance{% endblock %}
+{% load ui %}
+{% block title %}Ushers · {{ brand.name }}{% endblock %}
+{% block page_title %}Ushers{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="{% url 'attendance:home' %}">← Attendance</a></p>
-<form method="post" class="card">
-  {% csrf_token %}
-  <h2 class="card-title">New usher login</h2>
-  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
-  <button class="btn btn-primary" type="submit">Create</button>
+{% include "attendance/_tabs.html" with active=active %}
+<div class="page-header"><h1>Ushers</h1>
+  <p class="muted">Ushers log in and see only the check-in desk. Pick a member, then give them a login if they do not have one.</p></div>
+
+{% if is_staff %}
+<form method="post" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="action" value="set_department">
+  <h2 class="card-title">Ushering department</h2>
+  <p class="muted">The head of this department creates the services and chooses who takes attendance.{% if department %} Now: <strong>{{ department.name }}</strong>.{% endif %}</p>
+  <select class="assign-select" name="department" aria-label="Ushering department">
+    <option value="">Detect by name (contains “usher”)</option>
+    {% for d in departments %}<option value="{{ d.pk }}" {% if department and d.pk == department.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-primary section-gap" type="submit">Save department</button>
 </form>
-<div class="card section-gap register-wrap">
-  <table class="register">
-    {% for u in ushers %}
-    <tr><td>{{ u.username }}</td><td><form method="post">{% csrf_token %}<button class="link-danger" name="remove" value="{{ u.pk }}">Remove access</button></form></td></tr>
-    {% empty %}<tr><td class="muted">No ushers yet.</td></tr>{% endfor %}
-  </table>
-</div>
+{% elif not department %}
+<div class="notice">No ushering department is set yet. Ask the pastor to choose it.</div>
+{% endif %}
+
+<form method="post" class="card section-gap">
+  {% csrf_token %}
+  {% if form %}<div class="notice">{{ form.errors }}</div>{% endif %}
+  <h2 class="card-title">Appoint an usher</h2>
+  <div class="grid-2">
+    <label>Member
+      <select class="assign-select" name="person" required>
+        <option value="">Choose a member</option>
+        {% for p in candidates %}<option value="{{ p.pk }}">{{ p.full_name }}{% if p.user_id %} (already has a login){% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    <div></div>
+    <label>Username <input class="plain-input" name="username" autocomplete="off" placeholder="Only if they have no login"></label>
+    <label>Password <input class="plain-input" name="password" type="password" autocomplete="new-password" placeholder="Only if they have no login"></label>
+  </div>
+  <button class="btn btn-primary section-gap" type="submit">Appoint usher</button>
+</form>
+
+<div class="table-wrap section-gap"><table class="table">
+  <thead><tr><th>Usher</th><th>Username</th><th>Status</th><th>Duties</th><th>Manage</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><strong>{{ r.name }}</strong></td>
+    <td>{{ r.user.username }}</td>
+    <td><span class="badge">{% if r.user.is_active %}Active{% else %}Disabled{% endif %}</span></td>
+    <td>{{ r.user.duties }}</td>
+    <td>
+      {% if r.protected %}<span class="muted">Church staff login</span>{% else %}
+      <div class="row-actions">
+        <form method="post">{% csrf_token %}<input type="hidden" name="user" value="{{ r.user.pk }}">
+          <input type="hidden" name="action" value="{% if r.user.is_active %}disable{% else %}enable{% endif %}">
+          <button class="btn btn-ghost btn-sm" type="submit">{% if r.user.is_active %}Disable{% else %}Enable{% endif %}</button></form>
+        <form method="post" class="row-actions">{% csrf_token %}<input type="hidden" name="user" value="{{ r.user.pk }}">
+          <input type="hidden" name="action" value="reset">
+          <input class="plain-input" name="password" type="password" placeholder="New password" autocomplete="new-password" aria-label="New password for {{ r.user.username }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Reset</button></form>
+        <form method="post">{% csrf_token %}<input type="hidden" name="user" value="{{ r.user.pk }}">
+          <input type="hidden" name="action" value="remove">
+          <button class="btn btn-ghost btn-sm" type="submit">Remove usher</button></form>
+      </div>{% endif %}
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="5" class="muted">No ushers yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
 {% endblock %}

@@ -2,7 +2,9 @@
 {% block title %}Check-in · {{ brand.name }}{% endblock %}
 {% block page_title %}Check-in desk{% endblock %}
 {% block content %}
+{% include "attendance/_tabs.html" with active="desk" %}
 <div class="page-header">
+  <a class="btn btn-primary" href="{% url 'attendance:scan_live' %}">Scan QR codes</a>
   <h1>{{ count }} present</h1>
   <p class="muted">{{ service|default:"No service is open." }}</p>
 </div>

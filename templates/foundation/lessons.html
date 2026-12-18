@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}
+{% block title %}Lessons · Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+{% include "foundation/_nav.html" %}
+<div class="page-header"><h1>Lessons</h1>
+  <p class="muted">The teaching sessions of a batch. Give each a title and a date.</p></div>
+{% include "foundation/_picker.html" %}
+
+{% if batch %}
+<form method="post" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="batch" value="{{ batch.pk }}">
+  <div class="register-wrap"><table class="register">
+    <tr><th>Lesson</th><th>Title</th><th>Date</th><th>Present</th></tr>
+    {% for s, n in lessons %}
+    <tr>
+      <td>Lesson {{ s.number }}</td>
+      <td><input type="text" name="title_{{ s.pk }}" value="{{ s.title }}" maxlength="120" size="36"></td>
+      <td><input type="date" name="date_{{ s.pk }}" value="{{ s.date|date:'Y-m-d' }}"></td>
+      <td>{{ n }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit" name="action" value="save">Save lessons</button>
+    <button class="btn btn-ghost" type="submit" name="action" value="add">Add a lesson</button>
+    <button class="btn btn-ghost" type="submit" name="action" value="remove" onclick="return confirm('Remove the last lesson?')">Remove last lesson</button>
+    <button class="btn btn-ghost" type="submit" name="action" value="fill">Fill standard titles</button>
+  </div>
+  <p class="muted">“Fill standard titles” only fills empty boxes, using the 7-lesson curriculum. Check them against your church's own list.</p>
+</form>
+{% endif %}
+{% endblock %}

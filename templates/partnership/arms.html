@@ -12,7 +12,7 @@
 <div class="card section-gap">
   <table class="register">
     {% for a in arms %}
-    <tr><td>{{ a.name }}</td><td>{% if a.is_active %}Active{% else %}Inactive{% endif %}</td><td><a href="{% url 'partnership:arm_edit' a.pk %}">Edit</a></td></tr>
+    <tr><td>{{ a.name }}</td><td><span class="badge">{{ a.get_kind_display }}</span></td><td>{% if a.is_active %}Active{% else %}Inactive{% endif %}</td><td><a href="{% url 'partnership:arm_edit' a.pk %}">Edit</a>{% if is_church_staff %} <a href="{% url 'confirm_delete' 'arm' a.pk %}">Delete</a>{% endif %}</td></tr>
     {% empty %}
     <tr><td class="muted">No ministry arms yet.</td></tr>
     {% endfor %}

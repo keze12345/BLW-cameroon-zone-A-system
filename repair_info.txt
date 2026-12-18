@@ -1,0 +1,208 @@
+--- functions in finance/services.py ---
+2:from django.core.exceptions import PermissionDenied, ValidationError
+3:from django.db import transaction as db
+4:from django.utils import timezone
+6:from .access import can_approve, can_use_finance, is_pastor
+7:from .models import AuditLog, Period, Transaction, period_is_closed
+10:def _snap(t):
+17:def _log(user, action, obj, before=None, after=None):
+23:@db.atomic
+24:def record(user, **fields):
+34:@db.atomic
+35:def edit(user, t, **changes):
+51:@db.atomic
+52:def approve(user, t):
+70:@db.atomic
+71:def void(user, t, reason):
+91:@db.atomic
+92:def close_month(user, year, month):
+106:from .models import CountSheet  # noqa: E402
+109:@db.atomic
+110:def post_sheet(user, sheet):
+136:from .models import Category  # noqa: E402
+138:CELL_MONEY = [
+148:def _income_category(church, label, aliases, **flags):
+161:@db.atomic
+162:def post_cell_report(report, by=None):
+201:@db.atomic
+202:def withdraw_cell_report(report, by=None):
+227:def _norm(name):
+232:def ensure_categories(church):
+254:def _make_partnership(t):
+264:@db.atomic
+265:def post_cell_report(report):
+294:@db.atomic
+295:def unpost_cell_report(report):
+--- approve() and void() ---
+def approve(user, t):
+    if not can_approve(user) or t.church_id != user.church_id:
+        raise PermissionDenied
+    if t.recorded_by_id == user.pk:
+        raise ValidationError("You cannot approve an entry you recorded yourself.")
+    if t.status != Transaction.Status.DRAFT:
+        raise ValidationError("Only entries awaiting approval can be approved.")
+    before = _snap(t)
+    if t.category.is_partnership and not (t.arm_id and (t.person_id or t.cell_id)):
+        raise ValidationError("A partnership entry needs an arm and a member or a cell before it can be approved.")
+    t.status, t.approved_by, t.approved_at = Transaction.Status.APPROVED, user, timezone.now()
+    t.save(update_fields=["status", "approved_by", "approved_at"])
+    if t.category.is_partnership:
+        _make_partnership(t)
+    _log(user, "approve", t, before, _snap(t))
+    return t
+
+
+@db.atomic
+def void(user, t, reason):
+    if not is_pastor(user) or t.church_id != user.church_id:
+        raise PermissionDenied
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError("Give a reason for voiding.")
+    if t.status == Transaction.Status.VOIDED:
+        raise ValidationError("Already voided.")
+    if period_is_closed(t.church_id, t.date):
+        raise ValidationError("That month is closed. Record a correction in the current month.")
+    before = _snap(t)
+    t.status, t.void_reason = Transaction.Status.VOIDED, reason
+    t.voided_by, t.voided_at = user, timezone.now()
+    t.save(update_fields=["status", "void_reason", "voided_by", "voided_at"])
+    if t.partnership_id:
+        t.partnership.delete()
+    _log(user, "void", t, before, _snap(t))
+    return t
+
+
+@db.atomic
+def close_month(user, year, month):
+--- finance/forms.py: arm, cell, ensure_categories ---
+16:        fields = ["category", "arm", "amount", "date", "method", "reference", "cell", "person",
+32:        from .services import ensure_categories
+33:        ensure_categories(user.church)
+34:        arm = self.fields["arm"]
+35:        arm.queryset = Arm.objects.filter(Q(is_active=True) | Q(pk=self.instance.arm_id))
+36:        arm.required = False
+37:        arm.label = "Partnership arm (Partnership entries only)"
+38:        cell = self.fields["cell"]
+39:        cell.queryset = Cell.objects.filter(church=user.church, is_active=True)
+40:        cell.required = False
+41:        cell.label = "Came through cell (optional)"
+42:        arm = self.fields["arm"]
+43:        arm.queryset = Arm.objects.filter(Q(is_active=True) | Q(pk=self.instance.arm_id))
+44:        arm.required = False
+45:        arm.label = "Partnership arm"
+46:        arm.help_text = "Local partnership maintains this church. Ministry partnership is for the wider ministry."
+47:        cell = self.fields["cell"]
+48:        cell.queryset = Cell.objects.filter(church=user.church).filter(
+49:            Q(is_active=True) | Q(pk=self.instance.cell_id))
+50:        cell.required = False
+51:        cell.empty_label = "Directly to the church"
+52:        cell.label = "Came through cell"
+58:            if category.is_partnership and not data.get("arm"):
+59:                self.add_error("arm", "Choose the partnership arm. It decides whether this is local or ministry.")
+61:                data["arm"] = None
+73:        fields = ["service", "date", "counter_one", "counter_two", "method"]
+--- cellreports/views.py: finance hooks ---
+12:from finance.services import post_cell_report, unpost_cell_report
+152:            from finance import services as finance_services
+155:                made = finance_services.post_cell_report(report, request.user)
+163:            from finance import services as finance_services
+166:                    finance_services.withdraw_cell_report(report, request.user)
+174:            messages.success(request, f"Approval withdrawn: {label}. The cell leader can edit it again.")
+--- the failing tests ---
+ERROR: test_approved_report_becomes_draft_entries (finance.tests_cellmoney.CellMoneyTests.test_approved_report_becomes_draft_entries)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/finance/tests_cellmoney.py", line 36, in test_approved_report_becomes_draft_entries
+    self.assertEqual(len(made), 7)
+                     ~~~^^^^^^
+TypeError: object of type 'int' has no len()
+
+======================================================================
+ERROR: test_pastor_can_approve_and_pages_show_it (finance.tests_cellmoney.CellMoneyTests.test_pastor_can_approve_and_pages_show_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/finance/tests_cellmoney.py", line 73, in test_pastor_can_approve_and_pages_show_it
+    local = next(t for t in made if t.arm and t.arm.kind == "local")
+                            ^^^^
+TypeError: 'int' object is not iterable
+
+======================================================================
+ERROR: test_withdraw_is_blocked_after_finance_approves (finance.tests_cellmoney.CellMoneyTests.test_withdraw_is_blocked_after_finance_approves)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/finance/tests_cellmoney.py", line 66, in test_withdraw_is_blocked_after_finance_approves
+    services.approve(self.pastor, made[0])
+                                  ~~~~^^^
+TypeError: 'int' object is not subscriptable
+
+======================================================================
+ERROR: test_withdraw_voids_drafts_and_allows_reposting (finance.tests_cellmoney.CellMoneyTests.test_withdraw_voids_drafts_and_allows_reposting)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/finance/tests_cellmoney.py", line 62, in test_withdraw_voids_drafts_and_allows_reposting
+    self.assertEqual(len(services.post_cell_report(self.report)), 7)
+                     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object of type 'int' has no len()
+
+======================================================================
+ERROR: test_zero_amounts_are_skipped (finance.tests_cellmoney.CellMoneyTests.test_zero_amounts_are_skipped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/finance/tests_cellmoney.py", line 55, in test_zero_amounts_are_skipped
+    self.assertEqual(len(services.post_cell_report(self.report)), 1)
+                     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object of type 'int' has no len()
+
+======================================================================
+ERROR: test_admin_approves_only_when_there_is_no_senior_leader (cellreports.tests.CellReportTests.test_admin_approves_only_when_there_is_no_senior_leader)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/cellreports/tests.py", line 119, in test_admin_approves_only_when_there_is_no_senior_leader
+    self.approve(without)
+    ~~~~~~~~~~~~^^^^^^^^^
+  File "/home/atumkeze/Desktop/buea_church_system/cellreports/tests.py", line 70, in approve
+    return self.client.post(f"/cell-reports/{report.pk}/approve/", {"action": action})
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/atumkeze/anaconda3/lib/python3.13/site-packages/django/test/client.py", line 1156, in post
+    response = super().post(
+        path,
+    ...<5 lines>...
+        **extra,
+    )
+  File "/home/atumkeze/anaconda3/lib/python3.13/site-packages/django/test/client.py", line 499, in post
+    return self.generic(
+--
+ERROR: test_leader_can_edit_until_approved (cellreports.tests.CellReportTests.test_leader_can_edit_until_approved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/cellreports/tests.py", line 87, in test_leader_can_edit_until_approved
+    self.approve(report)
+    ~~~~~~~~~~~~^^^^^^^^
+  File "/home/atumkeze/Desktop/buea_church_system/cellreports/tests.py", line 70, in approve
+    return self.client.post(f"/cell-reports/{report.pk}/approve/", {"action": action})
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/atumkeze/anaconda3/lib/python3.13/site-packages/django/test/client.py", line 1156, in post
+    response = super().post(
+        path,
+    ...<5 lines>...
+        **extra,
+    )
+  File "/home/atumkeze/anaconda3/lib/python3.13/site-packages/django/test/client.py", line 499, in post
+    return self.generic(
+--
+FAIL: test_posting_twice_does_not_double_count (finance.tests_cellmoney.CellMoneyTests.test_posting_twice_does_not_double_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/atumkeze/Desktop/buea_church_system/finance/tests_cellmoney.py", line 48, in test_posting_twice_does_not_double_count
+    self.assertEqual(services.post_cell_report(self.report), [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != []
+
+----------------------------------------------------------------------
+Ran 13 tests in 33.923s
+
+FAILED (failures=1, errors=7)
+Destroying test database for alias 'default'...
+Found 13 test(s).
+System check identified no issues (0 silenced).

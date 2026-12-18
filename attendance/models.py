@@ -11,6 +11,14 @@ class Service(models.Model):
     date = models.DateField(default=timezone.localdate)
     is_open = models.BooleanField(default=True)
 
+    class Kind(models.TextChoices):
+        SUNDAY = "sunday", "Sunday service"
+        MIDWEEK = "midweek", "Midweek service (Bible study)"
+        PRAYER = "prayer", "Friday prayer meeting"
+        SPECIAL = "special", "Special meeting"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.SUNDAY)
+
     class Meta:
         ordering = ["-date", "-id"]
         constraints = [
@@ -49,3 +57,19 @@ class Badge(models.Model):
     """The random code printed in a member's QR code."""
     person = models.OneToOneField("people.Person", on_delete=models.CASCADE, related_name="badge")
     token = models.CharField(max_length=32, unique=True, default=new_token)
+
+
+class UsherDuty(models.Model):
+    """An usher rostered on for one service."""
+    service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name="duties")
+    usher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="usher_duties")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["service", "usher"], name="one_duty_per_usher_per_service")]
+
+
+class AttendanceSetup(models.Model):
+    """Which department is the ushering department (its head runs services and the roster)."""
+    church = models.OneToOneField("core.Church", on_delete=models.CASCADE, related_name="attendance_setup")
+    department = models.ForeignKey("structure.Department", null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+")

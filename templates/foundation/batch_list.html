@@ -1,22 +1,48 @@
 {% extends "layouts/app.html" %}
-{% load ui %}
+{% load ui stats %}
 {% block title %}Foundation School · {{ brand.name }}{% endblock %}
 {% block page_title %}Foundation School{% endblock %}
 {% block content %}
+{% include "foundation/_nav.html" %}
 <div class="page-header page-header-row">
-  <h1>Foundation School</h1>
-  <a class="btn btn-primary" href="{% url 'foundation:add' %}">{% icon "plus" %} New class</a>
+  <div>
+    <h1>Batches</h1>
+    <p class="muted">Principal: {{ principal.full_name|default:"not appointed yet" }}</p>
+  </div>
+  <div class="actions">
+    {% if is_staff %}<a class="btn btn-ghost" href="{% url 'foundation:setup' %}">{% if principal %}Change principal{% else %}Appoint principal{% endif %}</a>{% endif %}
+    {% if is_admin %}<a class="btn btn-primary" href="{% url 'foundation:add' %}">{% icon "plus" %} New batch</a>{% endif %}
+  </div>
 </div>
-<div class="tile-grid">
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Batches</div><div class="kpi-value">{{ batches|length }}</div></div>
+  <div class="kpi"><div class="kpi-label">Students</div><div class="kpi-value">{{ batches|sum_attr:"total" }}</div></div>
+  <div class="kpi"><div class="kpi-label">Graduated</div><div class="kpi-value">{{ batches|sum_attr:"graduates" }}</div></div>
+  <div class="kpi"><div class="kpi-label">Principal</div><div class="kpi-value" style="font-size:1.05rem">{{ principal.full_name|default:"Not appointed" }}</div></div>
+</div>
+{% if batches %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Batch</th><th class="hide-sm">Type</th><th class="hide-sm">Started</th><th>Classes</th><th>Students</th><th>Graduated</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
   {% for batch in batches %}
-  <a class="tile" href="{{ batch.get_absolute_url }}">
-    <div class="tile-title">{{ batch.name }}</div>
-    <div class="tile-meta">{% icon "user" %} {{ batch.teacher.full_name|default:"No teacher yet" }}</div>
-    <div class="tile-meta">Started {{ batch.start_date|date:"j M Y" }}</div>
-    <div class="tile-foot"><span class="badge">{{ batch.total }} enrolled · {{ batch.graduates }} graduated</span></div>
-  </a>
-  {% empty %}
-  <p class="muted">No classes yet. Create the first one.</p>
+  <tr>
+    <td><a href="{{ batch.get_absolute_url }}"><strong>{{ batch.name }}</strong></a>{% if batch.location %}<div class="muted">{{ batch.location }}</div>{% endif %}</td>
+    <td class="hide-sm">{{ batch.get_kind_display }}</td>
+    <td class="hide-sm">{{ batch.start_date|date:"j M Y" }}</td>
+    <td>{{ batch.classes }}</td>
+    <td>{{ batch.total }}</td>
+    <td>{{ batch.graduates }}</td>
+    <td><div class="row-actions">
+      <a class="btn btn-ghost btn-sm" href="{{ batch.get_absolute_url }}">Register</a>
+      {% if is_admin %}<a class="btn btn-ghost btn-sm" href="{% url 'foundation:edit' batch.pk %}">{% icon "edit" %} Edit</a>{% endif %}
+      {% if is_staff %}<a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'batch' batch.pk %}">Delete</a>{% endif %}
+    </div></td>
+  </tr>
   {% endfor %}
-</div>
+  </tbody>
+</table></div>
+{% else %}
+<div class="card empty"><h3>No batches yet</h3>
+  <p class="muted">{% if is_admin %}Create the first batch to begin.{% else %}You are not teaching in any batch yet.{% endif %}</p></div>
+{% endif %}
 {% endblock %}

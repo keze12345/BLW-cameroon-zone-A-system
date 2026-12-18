@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Senior cells · {{ brand.name }}{% endblock %}
+{% block page_title %}Senior cells{% endblock %}
+{% block content %}
+{% include "structure/_tabs.html" with active=active %}
+<div class="page-header page-header-row">
+  <div><h1>Senior cells</h1><p class="muted">{{ senior_cells|length }} active</p></div>
+  <a class="btn btn-primary" href="{% url 'structure:senior_cell_add' %}">{% icon "plus" %} New senior cell</a>
+</div>
+{% if senior_cells %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Senior cell</th><th>Leader</th><th>Cells</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for sc in senior_cells %}
+  <tr>
+    <td><strong>{{ sc.name }}</strong></td>
+    <td>{% if sc.leader %}{{ sc.leader.full_name }}{% else %}<a href="{% url 'structure:assign' 'senior-cells' %}">Not appointed yet</a>{% endif %}</td>
+    <td>{{ sc.cell_count }}</td>
+    <td><div class="row-actions">
+      <a class="btn btn-ghost btn-sm" href="{% url 'structure:senior_cell_edit' sc.pk %}">{% icon "edit" %} Edit</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'senior-cell' sc.pk %}">Delete</a>
+    </div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="card empty"><h3>No senior cells yet</h3><a class="btn btn-primary" href="{% url 'structure:senior_cell_add' %}">New senior cell</a></div>
+{% endif %}
+{% endblock %}

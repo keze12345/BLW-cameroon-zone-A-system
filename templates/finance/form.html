@@ -8,7 +8,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}
-  <div class="field">
+  <div class="field" id="field-{{ field.name }}">
     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
     {{ field }}
     {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
@@ -20,4 +20,20 @@
     <a class="btn btn-ghost" href="{% url 'finance:list' %}">Cancel</a>
   </div>
 </form>
+{{ partnership_ids|json_script:"partnership-ids" }}
+<script>
+(function () {
+  var cat = document.getElementById("id_category"), box = document.getElementById("field-arm");
+  var data = document.getElementById("partnership-ids");
+  if (!cat || !box || !data) return;
+  var ids = JSON.parse(data.textContent).map(String);
+  function sync() {
+    var show = ids.indexOf(cat.value) !== -1;
+    box.style.display = show ? "" : "none";
+    if (!show) { var a = document.getElementById("id_arm"); if (a) a.value = ""; }
+  }
+  cat.addEventListener("change", sync);
+  sync();
+})();
+</script>
 {% endblock %}

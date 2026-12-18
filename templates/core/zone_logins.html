@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% block title %}Church logins · {{ brand.name }}{% endblock %}
+{% block page_title %}Zone{% endblock %}
+{% block content %}
+{% include "core/_zone_tabs.html" %}
+<div class="page-header"><h1>Church logins</h1>
+  <p class="muted">The pastors' and secretaries' logins. Passwords are stored scrambled and can't be read by anyone, so the way to help someone who is locked out is to <strong>reset</strong> it and give them the new one. A <strong>disabled</strong> login can't sign in, and nothing else changes.</p></div>
+
+{% for church, users in groups %}
+<section class="card section-gap register-wrap">
+  <h2 class="card-title">{{ church.name }}{% if church.city %} <small class="muted">· {{ church.city }}</small>{% endif %}</h2>
+  <table class="register">
+    <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Reset password</th><th></th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td><strong>{{ u.username }}</strong></td>
+        <td>{{ u.get_full_name|default:"—" }}</td>
+        <td>{{ u.get_role_display }}</td>
+        <td>{% if u.is_active %}<span class="badge ok">Active</span>{% else %}<span class="badge late">Disabled</span>{% endif %}</td>
+        <td>{% if u.last_login %}{{ u.last_login|date:"j M Y, H:i" }}{% else %}<span class="muted">Never</span>{% endif %}</td>
+        <td>
+          <form method="post" class="row-actions">{% csrf_token %}
+            <input type="hidden" name="action" value="reset"><input type="hidden" name="user" value="{{ u.pk }}">
+            <input type="password" name="password" placeholder="New password" autocomplete="new-password" required>
+            <button class="btn btn-ghost btn-sm" type="submit">Reset</button>
+          </form>
+        </td>
+        <td>
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="toggle"><input type="hidden" name="user" value="{{ u.pk }}">
+            <button class="btn btn-ghost btn-sm" type="submit">{% if u.is_active %}Disable{% else %}Enable{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="muted">No logins yet for this church.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" class="row-actions section-gap">{% csrf_token %}
+    <input type="hidden" name="action" value="add"><input type="hidden" name="church" value="{{ church.pk }}">
+    <input type="text" name="username" placeholder="New username" required>
+    <select name="role" aria-label="Role">{% for value, label in roles %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    <input type="password" name="password" placeholder="Password" autocomplete="new-password" required>
+    <button class="btn btn-primary btn-sm" type="submit">Add login</button>
+  </form>
+</section>
+{% empty %}
+<div class="card section-gap"><p class="muted">No churches yet.</p></div>
+{% endfor %}
+{% endblock %}

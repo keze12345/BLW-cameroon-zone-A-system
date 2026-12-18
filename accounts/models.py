@@ -8,6 +8,7 @@ class User(AbstractUser):
         SECRETARY = "secretary", "Church Secretary"
         UNIT_LEADER = "unit_leader", "Unit Leader"
         MEMBER = "member", "Member"
+        OVERSEER = "overseer", "Overseer (zone or group)"
 
     church = models.ForeignKey(
         "core.Church", null=True, blank=True,

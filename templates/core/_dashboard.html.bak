@@ -1,0 +1,67 @@
+{% load ui %}
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Needs your attention</h2></div>
+    <ul class="plain-list dash-attn">
+      <li><a href="{% url 'followup:list' %}"><strong>{{ dash.followup_todo }}</strong> people not yet contacted
+        <span class="muted">· {{ dash.followup_open }} open follow-up case{{ dash.followup_open|pluralize }}</span></a></li>
+      <li><a href="{% url 'cellreports:list' %}"><strong>{{ dash.awaiting_approval }}</strong> cell report{{ dash.awaiting_approval|pluralize }} awaiting approval</a></li>
+      <li><a href="{% url 'cellreports:list' %}"><strong>{{ dash.missing_cells|length }}</strong> of {{ dash.cells_total }} cells did not report last week
+        <span class="muted">({{ dash.week_label }})</span></a></li>
+    </ul>
+    {% if dash.missing_cells %}
+    <p class="muted" style="margin-top: var(--space-3)">Cells without a report:</p>
+    <ul class="plain-list">
+      {% for c in dash.missing_cells|slice:":5" %}
+      <li>{{ c.name }} <span class="muted">· {{ c.leader.full_name|default:"no leader assigned" }}</span></li>
+      {% endfor %}
+      {% if dash.missing_cells|length > 5 %}<li class="muted">and {{ dash.missing_cells|length|add:"-5" }} more</li>{% endif %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Recently added</h2><a href="{% url 'people:list' %}">View all</a></div>
+    {% if recent_people %}
+    <ul class="plain-list">
+      {% for p in recent_people %}
+      <li><a class="person-row" href="{{ p.get_absolute_url }}">
+        {% include "people/_avatar.html" with person=p %}
+        <span class="person-row-main"><strong>{{ p.full_name }}</strong>
+          <small class="muted">Added {{ p.created_at|timesince }} ago</small></span>
+        {% include "people/_status_badge.html" with person=p %}
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty"><p class="muted">No one registered yet.</p>
+      <a class="btn btn-primary" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a></div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Birthdays</h2><a href="{% url 'birthdays:list' %}">Open</a></div>
+    {% if dash.birthdays %}
+    <p><strong>{{ dash.birthdays|length }}</strong> in the next 7 days</p>
+    <ul class="plain-list">
+      {% for b in dash.birthdays|slice:":4" %}
+      <li>{{ b.person.full_name }} <span class="muted">· {% if b.today %}Today{% else %}{{ b.date|date:"D j M" }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No birthdays in the next 7 days.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Foundation School</h2><a href="{% url 'foundation:list' %}">View all</a></div>
+    {% if dash.batches %}
+    <ul class="plain-list">
+      {% for b in dash.batches %}
+      <li><a href="{{ b.batch.get_absolute_url }}"><strong>{{ b.batch.name }}</strong>
+        <span class="muted">· {{ b.ongoing }} ongoing, {{ b.graduated }} graduated</span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No batch is running right now.</p>{% endif %}
+  </section>
+</div>

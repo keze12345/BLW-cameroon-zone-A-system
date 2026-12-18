@@ -63,7 +63,7 @@
       <td>{{ r.arm.name }}</td>
       <td>{{ r.amount|floatformat:"0g" }}</td>
       <td>{{ r.note }}</td>
-      <td>{% if r.editable %}<a href="{% url 'partnership:edit' r.pk %}">Edit</a>{% endif %}</td>
+      <td>{% if r.editable %}<a href="{% url 'partnership:edit' r.pk %}">Edit</a>{% endif %}{% if is_church_staff %} <a href="{% url 'confirm_delete' 'partnership' r.pk %}">Delete</a>{% endif %}</td>
     </tr>
     {% empty %}
     <tr><td colspan="7" class="muted">No records yet.</td></tr>

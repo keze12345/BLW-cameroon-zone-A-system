@@ -1,0 +1,62 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Categories · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+{% include "finance/_tabs.html" %}
+<div class="page-header"><h1>Categories</h1>
+  <p class="muted">What money is recorded as. A <strong>partnership</strong> category asks for an arm, and the arm is local or ministry. A category that <strong>asks for a purpose</strong> is for special seeds.</p></div>
+
+{% if is_pastor %}
+<form method="post" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="action" value="add">
+  <h2 class="card-title">Add a category</h2>
+  <div class="actions">
+    <input name="name" placeholder="Name, e.g. Building fund" maxlength="80" required>
+    <select name="kind" aria-label="Type"><option value="income">Income</option><option value="expense">Expense</option></select>
+    <label><input type="checkbox" name="needs_purpose"> Ask for a purpose</label>
+    <label><input type="checkbox" name="is_partnership"> Partnership (income only)</label>
+    <button class="btn btn-primary" type="submit">Add</button>
+  </div>
+</form>
+{% endif %}
+
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><th>Category</th><th>Type</th><th>Rules</th><th>Entries</th><th>Status</th>{% if is_pastor %}<th></th>{% endif %}</tr>
+    {% for c in rows %}
+    <tr {% if not c.is_active %}class="muted"{% endif %}>
+      {% if is_pastor %}
+      <td colspan="1">
+        <form method="post" class="row-actions">{% csrf_token %}
+          <input type="hidden" name="action" value="save"><input type="hidden" name="category" value="{{ c.pk }}">
+          <input name="name" value="{{ c.name }}" maxlength="80" aria-label="Name">
+      </td>
+      <td>{{ c.get_kind_display }}</td>
+      <td>
+          <label><input type="checkbox" name="needs_purpose" {% if c.needs_purpose %}checked{% endif %}> Purpose</label>
+          {% if c.kind == "income" %}<label><input type="checkbox" name="is_partnership" {% if c.is_partnership %}checked{% endif %}> Partnership</label>{% endif %}
+          <button class="btn btn-ghost btn-sm" type="submit">Save</button>
+        </form>
+      </td>
+      {% else %}
+      <td><strong>{{ c.name }}</strong></td>
+      <td>{{ c.get_kind_display }}</td>
+      <td>{% if c.needs_purpose %}Asks for a purpose{% endif %}{% if c.is_partnership %} Partnership{% endif %}</td>
+      {% endif %}
+      <td>{{ c.n }}</td>
+      <td>{% if c.is_active %}Active{% else %}Archived{% endif %}</td>
+      {% if is_pastor %}
+      <td><div class="row-actions">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="category" value="{{ c.pk }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{% if c.is_active %}Archive{% else %}Restore{% endif %}</button></form>
+        <form method="post" onsubmit="return confirm('Delete this category? This only works if it has no entries.')">{% csrf_token %}
+          <input type="hidden" name="action" value="delete"><input type="hidden" name="category" value="{{ c.pk }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Delete</button></form>
+      </div></td>
+      {% endif %}
+    </tr>
+    {% empty %}<tr><td colspan="6" class="muted">No categories yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

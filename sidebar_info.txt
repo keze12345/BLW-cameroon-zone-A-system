@@ -1,0 +1,283 @@
+=== finance/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "finance"
+urlpatterns = [
+    path("", views.entries, name="list"),
+    path("add/", views.add, name="add"),
+    path("export.csv", views.export, name="export"),
+    path("summary/", views.summary, name="summary"),
+    path("summary/close/", views.close, name="close"),
+    path("audit/", views.audit, name="audit"),
+    path("categories/", views.categories, name="categories"),
+    path("from-cells/", views.from_cells, name="from_cells"),
+    path("setup/", views.setup, name="setup"),
+    path("counts/", views.counts, name="counts"),
+    path("counts/new/", views.count_edit, name="count_new"),
+    path("counts/<int:pk>/", views.count_edit, name="count_edit"),
+    path("counts/<int:pk>/discard/", views.count_discard, name="count_discard"),
+    path("<int:pk>/edit/", views.edit, name="edit"),
+    path("<int:pk>/approve/", views.approve, name="approve"),
+    path("<int:pk>/void/", views.void, name="void"),
+]
+=== attendance/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "attendance"
+
+urlpatterns = [
+    path("", views.HomeView.as_view(), name="home"),
+    path("desk/", views.DeskView.as_view(), name="desk"),
+    path("ushers/", views.UshersView.as_view(), name="ushers"),
+    path("services/", views.ServicesView.as_view(), name="services"),
+    path("services/<int:pk>/edit/", views.ServiceUpdateView.as_view(), name="service_edit"),
+    path("services/<int:pk>/delete/", views.ServiceDeleteView.as_view(), name="service_delete"),
+    path("roster/", views.RosterView.as_view(), name="roster"),
+    path("scan/", views.ScanPageView.as_view(), name="scan_live"),
+    path("scan/mark/", views.ScanMarkView.as_view(), name="scan_mark"),
+    path("scan/<str:token>/", views.ScanView.as_view(), name="scan"),
+    path("rollcall/<str:kind>/<int:pk>/", views.RollCallView.as_view(), name="rollcall"),
+    path("<int:pk>/toggle/", views.ToggleServiceView.as_view(), name="toggle"),
+    path("<int:pk>/report/", views.ReportView.as_view(), name="report"),
+]
+=== foundation/urls.py ===
+from django.urls import path
+
+from . import tabs, views
+
+app_name = "foundation"
+
+urlpatterns = [
+    path("", views.BatchListView.as_view(), name="list"),
+    path("new/", views.BatchCreateView.as_view(), name="add"),
+    path("setup/", views.SetupView.as_view(), name="setup"),
+    path("teachers/", tabs.TeachersView.as_view(), name="teachers"),
+    path("classes/", tabs.ClassesView.as_view(), name="classes"),
+    path("lessons/", tabs.LessonsView.as_view(), name="lessons"),
+    path("enrol/", tabs.EnrolView.as_view(), name="enrol"),
+    path("assign-students/", tabs.AssignStudentsView.as_view(), name="assign_students"),
+    path("assign-teachers/", tabs.AssignTeachersView.as_view(), name="assign_teachers"),
+    path("graduates/", tabs.GraduatesView.as_view(), name="graduates"),
+    path("<int:pk>/", views.BatchDetailView.as_view(), name="detail"),
+    path("<int:pk>/edit/", views.BatchUpdateView.as_view(), name="edit"),
+    path("enrolment/<int:pk>/certificate/", views.CertificateView.as_view(), name="certificate"),
+]
+=== structure/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "structure"
+
+urlpatterns = [
+    path("departments/", views.DepartmentsView.as_view(), name="departments"),
+    path("", views.OverviewView.as_view(), name="overview"),
+    path("archived/", views.ArchivedView.as_view(), name="archived"),
+    path("senior-cells/add/", views.SeniorCellCreateView.as_view(), name="senior_cell_add"),
+    path("senior-cells/<int:pk>/edit/", views.SeniorCellUpdateView.as_view(), name="senior_cell_edit"),
+    path("cells/add/", views.CellCreateView.as_view(), name="cell_add"),
+    path("cells/<int:pk>/", views.CellDetailView.as_view(), name="cell_detail"),
+    path("cells/<int:pk>/edit/", views.CellUpdateView.as_view(), name="cell_edit"),
+    path("departments/add/", views.DepartmentCreateView.as_view(), name="department_add"),
+    path("departments/<int:pk>/", views.DepartmentDetailView.as_view(), name="department_detail"),
+    path("departments/<int:pk>/edit/", views.DepartmentUpdateView.as_view(), name="department_edit"),
+    path("senior-cells/", views.SeniorCellsView.as_view(), name="senior_cells"),
+    path("cells/", views.CellsView.as_view(), name="cells"),
+    path("leaders/", views.LeadersView.as_view(), name="leaders"),
+    path("assign/<slug:kind>/", views.AssignView.as_view(), name="assign"),
+    path("<slug:kind>/<int:pk>/archive/", views.ArchiveToggleView.as_view(), name="archive"),
+]
+=== people/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "people"
+
+urlpatterns = [
+    path("", views.PersonListView.as_view(), name="list"),
+    path("add/", views.PersonCreateView.as_view(), name="add"),
+    path("first-timer/", views.FirstTimerQuickAddView.as_view(), name="first_timer"),
+    path("<int:pk>/", views.PersonDetailView.as_view(), name="detail"),
+    path("<int:pk>/edit/", views.PersonUpdateView.as_view(), name="edit"),
+    path("<int:pk>/status/", views.PersonStatusView.as_view(), name="status"),
+]
+=== followup/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "followup"
+
+urlpatterns = [
+    path("", views.FollowUpListView.as_view(), name="list"),
+    path("<int:pk>/", views.FollowUpDetailView.as_view(), name="detail"),
+]
+=== baptism/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "baptism"
+
+urlpatterns = [
+    path("", views.BaptismListView.as_view(), name="list"),
+    path("new/", views.BaptismCreateView.as_view(), name="add"),
+    path("<int:pk>/edit/", views.BaptismUpdateView.as_view(), name="edit"),
+    path("<int:pk>/certificate/", views.BaptismCertificateView.as_view(), name="certificate"),
+]
+=== cards/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "cards"
+
+urlpatterns = [
+    path("", views.CardListView.as_view(), name="list"),
+    path("print/", views.PrintView.as_view(), name="print"),
+    path("<int:pk>/reissue/", views.ReissueView.as_view(), name="reissue"),
+]
+=== awards/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "awards"
+urlpatterns = [
+    path("", views.board, name="board"),
+    path("recognition/add/", views.add, name="add"),
+    path("recognition/<int:pk>/delete/", views.delete, name="delete"),
+]
+=== birthdays/urls.py ===
+from django.urls import path
+
+from . import views
+
+app_name = "birthdays"
+
+urlpatterns = [
+    path("", views.BirthdayView.as_view(), name="list"),
+]
+=== templates/finance/_tabs.html ===
+{% with u=request.resolver_match.url_name %}
+<nav class="tabs" aria-label="Finance">
+  <a class="tab {% if u == 'list' or u == 'add' or u == 'edit' %}is-active{% endif %}" href="{% url 'finance:list' %}">Entries</a>
+  <a class="tab {% if u == 'counts' or u == 'count_new' or u == 'count_edit' %}is-active{% endif %}" href="{% url 'finance:counts' %}">Count sheets</a>
+  <a class="tab {% if u == 'summary' %}is-active{% endif %}" href="{% url 'finance:summary' %}">Monthly summary</a>
+  <a class="tab {% if u == 'categories' %}is-active{% endif %}" href="{% url 'finance:categories' %}">Categories</a>
+  <a class="tab {% if u == 'from_cells' %}is-active{% endif %}" href="{% url 'finance:from_cells' %}">From cells</a>
+  {% if request.user.is_superuser or request.user.role == "pastor" %}<a class="tab {% if u == 'setup' %}is-active{% endif %}" href="{% url 'finance:setup' %}">Setup</a>{% endif %}
+</nav>
+{% endwith %}
+=== templates/attendance/_tabs.html ===
+{% load attendance_tags %}
+{% if user|can_manage_services %}
+<nav class="tabs" aria-label="Attendance sections">
+  <a class="tab {% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'attendance:home' %}">Dashboard</a>
+  <a class="tab {% if active == 'services' %}is-active{% endif %}" href="{% url 'attendance:services' %}">Services</a>
+  <a class="tab {% if active == 'ushers' %}is-active{% endif %}" href="{% url 'attendance:ushers' %}">Ushers</a>
+  <a class="tab {% if active == 'roster' %}is-active{% endif %}" href="{% url 'attendance:roster' %}">Usher roster</a>
+  <a class="tab {% if active == 'desk' %}is-active{% endif %}" href="{% url 'attendance:desk' %}">Check-in desk</a>
+</nav>
+{% endif %}
+=== templates/foundation/_nav.html ===
+{% load ui %}
+{% with u=request.resolver_match.url_name %}
+<nav class="tabs" aria-label="Foundation School">
+  <a class="tab {% if u == 'list' or u == 'add' or u == 'edit' %}is-active{% endif %}" href="{% url 'foundation:list' %}">Batches</a>
+  {% if fs_admin %}
+  <a class="tab {% if u == 'setup' or u == 'lessons' or u == 'classes' or u == 'teachers' or u == 'assign_teachers' %}is-active{% endif %}" href="{% url 'foundation:classes' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Set up</a>
+  <a class="tab {% if u == 'enrol' or u == 'assign_students' %}is-active{% endif %}" href="{% url 'foundation:enrol' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Students</a>
+  {% endif %}
+  {% if batch %}<a class="tab {% if u == 'detail' %}is-active{% endif %}" href="{% url 'foundation:detail' batch.pk %}">Register &amp; marks</a>{% endif %}
+  {% if fs_admin %}<a class="tab {% if u == 'graduates' %}is-active{% endif %}" href="{% url 'foundation:graduates' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Graduates</a>{% endif %}
+</nav>
+{% if fs_admin %}
+{% if u == 'setup' or u == 'lessons' or u == 'classes' or u == 'teachers' or u == 'assign_teachers' %}
+<div class="subtabs">
+  {% if is_church_staff %}<a class="subtab {% if u == 'setup' %}is-active{% endif %}" href="{% url 'foundation:setup' %}">Principal</a>{% endif %}
+  <a class="subtab {% if u == 'lessons' %}is-active{% endif %}" href="{% url 'foundation:lessons' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Lessons</a>
+  <a class="subtab {% if u == 'classes' %}is-active{% endif %}" href="{% url 'foundation:classes' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Classes</a>
+  <a class="subtab {% if u == 'teachers' %}is-active{% endif %}" href="{% url 'foundation:teachers' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Teachers</a>
+  <a class="subtab {% if u == 'assign_teachers' %}is-active{% endif %}" href="{% url 'foundation:assign_teachers' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Assign teachers</a>
+</div>
+{% elif u == 'enrol' or u == 'assign_students' %}
+<div class="subtabs">
+  <a class="subtab {% if u == 'enrol' %}is-active{% endif %}" href="{% url 'foundation:enrol' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Enrol students</a>
+  <a class="subtab {% if u == 'assign_students' %}is-active{% endif %}" href="{% url 'foundation:assign_students' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Move students</a>
+</div>
+{% endif %}
+{% endif %}
+{% endwith %}
+=== templates/structure/_tabs.html ===
+{% load ui %}
+<nav class="tabs" aria-label="Structure sections">
+  <a class="tab {% if active == 'overview' %}is-active{% endif %}" href="{% url 'structure:overview' %}">Overview</a>
+  <a class="tab {% if active == 'senior' %}is-active{% endif %}" href="{% url 'structure:senior_cells' %}">Senior cells</a>
+  <a class="tab {% if active == 'cells' %}is-active{% endif %}" href="{% url 'structure:cells' %}">Cells</a>
+  <a class="tab {% if active == 'leaders' %}is-active{% endif %}" href="{% url 'structure:leaders' %}">Cell leaders</a>
+  <a class="tab {% if active == 'assign-cells' or active == 'assign-senior-cells' %}is-active{% endif %}" href="{% url 'structure:assign' 'cells' %}">Assign leaders</a>
+  <a class="tab {% if active == 'departments' %}is-active{% endif %}" href="{% url 'structure:departments' %}">Departments</a>
+  <a class="tab {% if active == 'assign-departments' %}is-active{% endif %}" href="{% url 'structure:assign' 'departments' %}">Department heads</a>
+</nav>
+=== templates/people/_tabs.html ===
+=== templatetags (who sees what) ===
+--- attendance/templatetags/attendance_tags.py ---
+from django import template
+
+from partnership.access import Scope
+
+from .. import access
+from ..ushering import can_manage_services as _can_manage
+from ..ushering import is_ushering_head
+
+register = template.Library()
+register.filter("uses_attendance", access.uses_attendance)
+
+
+@register.filter
+def can_check_in(user):
+    return bool(user.is_authenticated and user.church_id
+                and (Scope(user).is_admin or access.is_usher(user) or is_ushering_head(user)))
+
+
+@register.filter
+def can_manage_services(user):
+    return _can_manage(user)
+--- finance/templatetags/finance_tags.py ---
+from django import template
+from finance.access import can_approve, can_use_finance
+
+register = template.Library()
+register.filter("uses_finance", can_use_finance)
+register.filter("approves_finance", can_approve)
+--- foundation/templatetags/foundation_tags.py ---
+from django import template
+
+from foundation.access import Access
+
+register = template.Library()
+register.filter("uses_foundation", lambda user: user.is_authenticated and Access(user).allowed)
+register.filter("is_foundation_admin", lambda user: user.is_authenticated and Access(user).is_admin)
+--- partnership/templatetags/partnership_tags.py ---
+from django import template
+
+from ..access import Scope
+
+register = template.Library()
+
+
+@register.filter
+def uses_partnership(user):
+    return Scope(user).allowed
+
+
+@register.filter
+def is_leader(user):
+    scope = Scope(user)
+    return bool(scope.church) and scope.is_head

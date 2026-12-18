@@ -1,0 +1,129 @@
+"""Zone screens for overseers: compare the churches below them and create new ones."""
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
+from django.db.models import Count, Sum
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
+from django.utils import timezone
+from django.views.generic import FormView, TemplateView, View
+
+from accounts.models import User
+
+from .models import Church
+from .permissions import OverseerRequiredMixin, visible_churches
+
+
+def _count(qs, key="church_id"):
+    return dict(qs.order_by().values_list(key).annotate(n=Count("pk")))
+
+
+def church_rows(user):
+    """One row of figures per local church the user may see."""
+    from cellreports.models import CellReport
+    from finance.models import Transaction
+    from people.models import Person
+    from structure.models import Cell, SeniorCell
+
+    churches = list(visible_churches(user).order_by("name"))
+    ids = [c.pk for c in churches]
+    today = timezone.localdate()
+    people = Person.objects.filter(church_id__in=ids)
+    people_n = _count(people.exclude(status=Person.Status.INACTIVE))
+    first_n = _count(people.filter(status="first_timer"))
+    cells_n = _count(Cell.objects.filter(church_id__in=ids, is_active=True))
+    senior_n = _count(SeniorCell.objects.filter(church_id__in=ids, is_active=True))
+    reports_n = _count(CellReport.objects.filter(
+        church_id__in=ids, date__year=today.year, date__month=today.month).exclude(status="draft"))
+    income = dict(Transaction.objects.filter(
+        church_id__in=ids, status="approved", category__kind="income",
+        date__year=today.year, date__month=today.month,
+    ).order_by().values_list("church_id").annotate(t=Sum("amount")))
+    pastors = {}
+    for u in User.objects.filter(church_id__in=ids, role=User.Role.PASTOR):
+        pastors.setdefault(u.church_id, []).append(u.get_full_name() or u.username)
+    rows = [{
+        "church": c, "pastors": ", ".join(pastors.get(c.pk, [])) or "No pastor login",
+        "people": people_n.get(c.pk, 0), "first": first_n.get(c.pk, 0),
+        "seniors": senior_n.get(c.pk, 0), "cells": cells_n.get(c.pk, 0),
+        "reports": reports_n.get(c.pk, 0), "income": income.get(c.pk, 0),
+    } for c in churches]
+    totals = {k: sum(r[k] for r in rows) for k in ("people", "first", "seniors", "cells", "reports", "income")}
+    return rows, totals
+
+
+class ZoneDashboardView(OverseerRequiredMixin, TemplateView):
+    template_name = "core/zone_dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["rows"], ctx["totals"] = church_rows(self.request.user)
+        ctx["node"] = self.request.user.church
+        ctx["month"] = timezone.localdate()
+        return ctx
+
+
+class ChurchForm(forms.Form):
+    name = forms.CharField(label="Church name", max_length=150)
+    city = forms.CharField(max_length=100, required=False)
+    pastor_username = forms.CharField(label="Pastor's username", max_length=150)
+    pastor_password = forms.CharField(label="Pastor's password", widget=forms.PasswordInput)
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        if Church.objects.filter(name__iexact=name).exists():
+            raise forms.ValidationError("A church with this name already exists.")
+        return name
+
+    def clean_pastor_username(self):
+        username = self.cleaned_data["pastor_username"].strip()
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("That username is taken.")
+        return username
+
+    def clean_pastor_password(self):
+        validate_password(self.cleaned_data["pastor_password"])
+        return self.cleaned_data["pastor_password"]
+
+
+class ZoneChurchesView(OverseerRequiredMixin, FormView):
+    template_name = "core/zone_churches.html"
+    form_class = ChurchForm
+    success_url = reverse_lazy("zone_churches")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["rows"], _ = church_rows(self.request.user)
+        ctx["node"] = self.request.user.church
+        return ctx
+
+    def form_valid(self, form):
+        node = self.request.user.church
+        if node.level == Church.Level.CHURCH:
+            messages.error(self.request, "Attach this login to the zone or a group before creating churches.")
+            return redirect("zone_churches")
+        d = form.cleaned_data
+        with transaction.atomic():
+            church = Church(name=d["name"], city=d["city"], level=Church.Level.CHURCH, parent=node)
+            church.full_clean()
+            church.save()
+            User.objects.create_user(d["pastor_username"], password=d["pastor_password"],
+                                     church=church, role=User.Role.PASTOR)
+            from finance.services import ensure_categories
+            ensure_categories(church)
+        messages.success(self.request, f"{church.name} was created, with a login for its pastor.")
+        return super().form_valid(form)
+
+
+class ViewChurchView(OverseerRequiredMixin, View):
+    def post(self, request, pk):
+        church = get_object_or_404(visible_churches(request.user), pk=pk)
+        request.session["view_church"] = church.pk
+        return redirect("home")
+
+
+class ExitViewView(OverseerRequiredMixin, View):
+    def post(self, request):
+        request.session.pop("view_church", None)
+        return redirect("zone_dashboard")

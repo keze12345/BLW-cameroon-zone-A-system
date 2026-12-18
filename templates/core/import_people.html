@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% block title %}Import members · {{ brand.name }}{% endblock %}
+{% block page_title %}People{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'people:list' %}">← People</a></p>
+<div class="page-header"><h1>Import members</h1>
+  <p class="muted">Bring your existing members in from Excel or CSV instead of typing them again.</p></div>
+
+{% if done %}
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Imported</div><div class="kpi-value">{{ created }}</div></div>
+  <div class="kpi"><div class="kpi-label">Already existed</div><div class="kpi-value">{{ skipped|length }}</div></div>
+  <div class="kpi"><div class="kpi-label">Problems</div><div class="kpi-value">{{ errors|length }}</div></div>
+</div>
+{% if errors %}<div class="notice"><strong>Please check:</strong><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if skipped %}<p class="muted">Skipped because they already exist: {{ skipped|join:", " }}</p>{% endif %}
+<a class="btn btn-primary" href="{% url 'people:list' %}">View people</a>
+<a class="btn btn-ghost" href="{% url 'import_people' %}">Import another file</a>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="card">
+  {% csrf_token %}
+  <h2 class="card-title">Choose a file</h2>
+  <p class="muted">A .csv or .xlsx file whose first row holds the column headings. Columns it understands:</p>
+  <ul>{% for f in fields %}<li>{{ f }}</li>{% endfor %}</ul>
+  <p class="muted">Dates may be written 2026-01-31 or 31/01/2026. Anyone with the same name and phone number is skipped, so it is safe to import twice.</p>
+  <input type="file" name="file" accept=".csv,.xlsx" required>
+  <div class="section-gap"><button class="btn btn-primary" type="submit">Import</button></div>
+</form>
+{% endif %}
+{% endblock %}

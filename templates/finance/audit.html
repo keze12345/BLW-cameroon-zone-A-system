@@ -2,7 +2,7 @@
 {% block title %}Audit log · Finance{% endblock %}
 {% block page_title %}Finance{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="{% url 'finance:list' %}">← Finance</a></p>
+{% include "finance/_tabs.html" %}
 <div class="page-header"><h1>Audit log</h1><p class="muted">The last 200 changes. This log cannot be edited or deleted.</p></div>
 <div class="card section-gap register-wrap">
   <table class="register">

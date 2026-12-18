@@ -16,3 +16,19 @@ def ensure_sessions(batch):
                  for n in range(1, min(e.classes_attended, batch.total_classes) + 1)]
         ClassAttendance.objects.bulk_create(marks, ignore_conflicts=True)
     return list(batch.sessions.filter(number__lte=batch.total_classes))
+
+
+def can_graduate(enrolment, batch):
+    """Every lesson attended, and a passing exam score when the batch has a pass mark."""
+    if enrolment.classes_attended < batch.total_classes:
+        return False
+    if batch.pass_mark is None:
+        return True
+    return enrolment.exam_score is not None and enrolment.exam_score >= batch.pass_mark
+
+
+def update_exam_score(enrolment):
+    """The overall exam score is the average of the marks entered per lesson."""
+    scores = list(ClassAttendance.objects.filter(enrolment=enrolment, score__isnull=False)
+                  .values_list("score", flat=True))
+    enrolment.exam_score = int(sum(scores) / len(scores) + 0.5) if scores else None

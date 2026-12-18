@@ -1,0 +1,133 @@
+--- which tables belong to a church ---
+45 objects imported automatically (use -v 2 for details).
+
+church-scoped   accounts.User
+NOT SCOPED      core.Church
+church-scoped   people.Person
+church-scoped   structure.SeniorCell
+church-scoped   structure.Cell
+church-scoped   structure.Department
+NOT SCOPED      structure.CellMembership
+NOT SCOPED      structure.DepartmentMembership
+church-scoped   foundation.Batch
+NOT SCOPED      foundation.Enrolment
+NOT SCOPED      foundation.ClassSession
+NOT SCOPED      foundation.ClassAttendance
+church-scoped   foundation.FoundationSetup
+NOT SCOPED      foundation.ClassGroup
+church-scoped   foundation.Teacher
+church-scoped   baptism.Baptism
+NOT SCOPED      partnership.Arm
+church-scoped   partnership.Partnership
+church-scoped   messaging.Message
+NOT SCOPED      messaging.Recipient
+church-scoped   attendance.Service
+NOT SCOPED      attendance.Attendance
+NOT SCOPED      attendance.Badge
+NOT SCOPED      attendance.UsherDuty
+church-scoped   attendance.AttendanceSetup
+NOT SCOPED      cellreports.CellProfile
+church-scoped   cellreports.CellReport
+NOT SCOPED      cellreports.ReportActivity
+NOT SCOPED      cellreports.ReportPartnership
+NOT SCOPED      cellreports.SoulWon
+church-scoped   followup.FollowUp
+NOT SCOPED      followup.FollowUpLog
+church-scoped   finance.Category
+church-scoped   finance.Period
+church-scoped   finance.Transaction
+church-scoped   finance.AuditLog
+church-scoped   finance.FinanceSetup
+church-scoped   finance.CountSheet
+NOT SCOPED      finance.CountLine
+church-scoped   awards.Recognition
+--- core/models.py ---
+from django.db import models
+
+
+class Church(models.Model):
+    name = models.CharField(max_length=150, unique=True)
+    city = models.CharField(max_length=100, blank=True)
+    # Empty for now. In the zone stage, local churches will point to their parent.
+    parent = models.ForeignKey(
+        "self", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="children",
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "churches"
+
+    def __str__(self):
+        return self.name
+--- core/permissions.py ---
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
+
+STAFF_ROLES = {"pastor", "secretary"}
+
+
+def is_church_staff(user):
+    """Pastors and secretaries (and superusers) attached to a church."""
+    return bool(
+        user.is_authenticated
+        and user.church_id
+        and (user.is_superuser or user.role in STAFF_ROLES)
+    )
+
+
+class ChurchStaffRequiredMixin(LoginRequiredMixin):
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not is_church_staff(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class ChurchScopedMixin(ChurchStaffRequiredMixin):
+    """Staff only, and every query is limited to the user's own church."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(church=self.request.user.church)
+--- accounts/models.py ---
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class User(AbstractUser):
+    class Role(models.TextChoices):
+        PASTOR = "pastor", "Pastor"
+        SECRETARY = "secretary", "Church Secretary"
+        UNIT_LEADER = "unit_leader", "Unit Leader"
+        MEMBER = "member", "Member"
+
+    church = models.ForeignKey(
+        "core.Church", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="users",
+    )
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
+--- any mention of a zone ---
+./venv/lib/python3.13/site-packages/sqlparse/keywords.py:193:    (r"(AT|WITH')\s+TIME\s+ZONE\s+'[^']+'", tokens.Keyword.TZCast),
+./venv/lib/python3.13/site-packages/sqlparse/keywords.py:666:    'TIMEZONE_HOUR': tokens.Keyword,
+./venv/lib/python3.13/site-packages/sqlparse/keywords.py:667:    'TIMEZONE_MINUTE': tokens.Keyword,
+./venv/lib/python3.13/site-packages/sqlparse/keywords.py:729:    'ZONE': tokens.Keyword,
+./venv/lib/python3.13/site-packages/PIL/ExifTags.py:126:    TimeZoneOffset = 0x882A
+./venv/lib/python3.13/site-packages/django/forms/utils.py:7:from django.utils import timezone
+./venv/lib/python3.13/site-packages/django/forms/utils.py:212:# Utilities for time zone support in DateTimeField et al.
+./venv/lib/python3.13/site-packages/django/forms/utils.py:215:def from_current_timezone(value):
+./venv/lib/python3.13/site-packages/django/forms/utils.py:217:    When time zone support is enabled, convert naive datetimes
+./venv/lib/python3.13/site-packages/django/forms/utils.py:218:    entered in the current time zone to aware datetimes.
+./venv/lib/python3.13/site-packages/django/forms/utils.py:220:    if settings.USE_TZ and value is not None and timezone.is_naive(value):
+./venv/lib/python3.13/site-packages/django/forms/utils.py:221:        current_timezone = timezone.get_current_timezone()
+./venv/lib/python3.13/site-packages/django/forms/utils.py:223:            if timezone._datetime_ambiguous_or_imaginary(value, current_timezone):
+./venv/lib/python3.13/site-packages/django/forms/utils.py:225:            return timezone.make_aware(value, current_timezone)
+./venv/lib/python3.13/site-packages/django/forms/utils.py:230:                    "in time zone %(current_timezone)s; it "
+./venv/lib/python3.13/site-packages/django/forms/utils.py:233:                code="ambiguous_timezone",
+./venv/lib/python3.13/site-packages/django/forms/utils.py:234:                params={"datetime": value, "current_timezone": current_timezone},
+./venv/lib/python3.13/site-packages/django/forms/utils.py:239:def to_current_timezone(value):
+./venv/lib/python3.13/site-packages/django/forms/utils.py:241:    When time zone support is enabled, convert aware datetimes
+./venv/lib/python3.13/site-packages/django/forms/utils.py:242:    to naive datetimes in the current time zone for display.

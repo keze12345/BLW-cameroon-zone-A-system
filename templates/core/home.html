@@ -1,65 +1,71 @@
 {% extends "layouts/app.html" %}
-{% load ui %}
+{% load ui foundation_tags partnership_tags finance_tags attendance_tags cellreport_tags followup_tags %}
 {% block title %}Dashboard · {{ brand.name }}{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block content %}
-<div class="page-header page-header-row">
-  <div>
-    <h1>{{ greeting }}, {{ user.first_name|default:user.username }}</h1>
-    <p class="muted">{{ user.church|default:"No church assigned" }}</p>
-  </div>
-  {% if is_church_staff %}
-  <div class="actions">
-    <a class="btn btn-ghost" href="{% url 'people:add' %}">{% icon "plus" %} Add person</a>
-    <a class="btn btn-primary" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>
-  </div>
-  {% endif %}
+<div class="page-header">
+  <h1>Dashboard Overview</h1>
+  <p class="muted">{{ greeting }}, {{ user.first_name|default:user.username }}. Here's what's happening today.</p>
 </div>
 
 {% if is_church_staff %}
-<div class="stats">
-  {% for s in stats %}
-  <a class="stat" href="{{ s.url }}">
-    <div class="stat-value">{{ s.value }}</div>
-    <div class="stat-label">{{ s.label }}</div>
-    {% if s.hint %}<div class="stat-hint">{{ s.hint }}</div>{% endif %}
-  </a>
-  {% endfor %}
+{% include "core/_overview.html" %}
+
+{% include "partials/_quick_actions.html" %}
+
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">People by status</h2><a href="{% url 'people:list' %}">View all</a></div>
+    {% if donut.total %}
+    <div class="donut-wrap">
+      <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="People by status">
+        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f0e6e3" stroke-width="6"></circle>
+        {% for sg in donut.segs %}{% if sg.n %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ sg.color }}" stroke-width="6" stroke-dasharray="{{ sg.dash }}" stroke-dashoffset="{{ sg.offset }}"></circle>{% endif %}{% endfor %}
+        <text x="21" y="21.5" text-anchor="middle" class="donut-n">{{ donut.total }}</text>
+        <text x="21" y="26" text-anchor="middle" class="donut-l">people</text>
+      </svg>
+      <ul class="legend">
+        {% for sg in donut.segs %}<li><span class="dot" style="background: {{ sg.color }}"></span>{{ sg.label }} <strong>{{ sg.n }}</strong> <span class="muted">{{ sg.pct }}%</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% else %}<p class="muted">Add people and the chart will appear here.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Attendance trend</h2><a href="{% url 'attendance:home' %}">Details</a></div>
+    {% if trend.pts %}
+    <svg viewBox="0 0 300 130" class="trend" role="img" aria-label="Attendance over recent services">
+      <line x1="20" y1="105" x2="290" y2="105" stroke="#eadfdc"></line>
+      <polygon points="{{ trend.area }}" fill="#a8191a" opacity="0.10"></polygon>
+      <polyline points="{{ trend.line }}" fill="none" stroke="#a8191a" stroke-width="2.5" stroke-linejoin="round"></polyline>
+      {% for pt in trend.pts %}
+      <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="3.5" fill="#fff" stroke="#a8191a" stroke-width="2"></circle>
+      <text x="{{ pt.x }}" y="{{ pt.y|add:'-8' }}" text-anchor="middle" class="trend-n">{{ pt.count }}</text>
+      <text x="{{ pt.x }}" y="121" text-anchor="middle" class="trend-l">{{ pt.label }}</text>
+      {% endfor %}
+    </svg>
+    {% else %}<p class="muted">No attendance recorded yet. Take attendance at a service and the trend will appear here.</p>{% endif %}
+  </section>
 </div>
 
 {% include "core/_dashboard.html" %}
-
-<section class="card section-gap">
-  <div class="card-head">
-    <h2 class="card-title">Recently added</h2>
-    <a href="{% url 'people:list' %}">View all</a>
-  </div>
-  {% if recent_people %}
-  <ul class="plain-list">
-    {% for p in recent_people %}
-    <li>
-      <a class="person-row" href="{{ p.get_absolute_url }}">
-        {% include "people/_avatar.html" with person=p %}
-        <span class="person-row-main">
-          <strong>{{ p.full_name }}</strong>
-          <small class="muted">Added {{ p.created_at|timesince }} ago</small>
-        </span>
-        {% include "people/_status_badge.html" with person=p %}
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <div class="empty">
-    <div class="empty-icon">{% icon "user-plus" %}</div>
-    <h3>No one registered yet</h3>
-    <p class="muted">Start by welcoming your first visitor.</p>
-    <a class="btn btn-primary" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>
-  </div>
-  {% endif %}
-</section>
 {% else %}
-<div class="grid-2">
+{% if cards %}
+<div class="metric-grid">
+  {% for c in cards %}
+  <a class="metric" href="{{ c.url }}">
+    <div><div class="metric-label">{{ c.label }}</div><div class="metric-value">{{ c.value }}</div><div class="metric-hint">{{ c.hint }}</div></div>
+    <span class="metric-icon tone-{{ c.tone }}">{% icon c.icon %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if cards or user|uses_attendance or user|uses_cell_reports or user|uses_partnership %}
+{% include "partials/_quick_actions.html" %}
+{% endif %}
+
+<div class="grid-2 section-gap">
   <section class="card">
     <h2 class="card-title">Your profile</h2>
     <dl class="dl">
@@ -70,7 +76,7 @@
   </section>
   <section class="card">
     <h2 class="card-title">Getting started</h2>
-    <p class="muted">More tools for your role will appear here as we build them.</p>
+    <p class="muted">Use the menu on the left, or the quick actions above, to open the sections available to you.</p>
   </section>
 </div>
 {% endif %}

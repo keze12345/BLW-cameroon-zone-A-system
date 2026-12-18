@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% block title %}Zone awards · {{ brand.name }}{% endblock %}
+{% block page_title %}Zone awards{% endblock %}
+{% block content %}
+<div class="page-header page-header-row">
+  <div><h1>Zone awards</h1><p class="muted">{{ label }} · campuses ranked automatically from recorded figures</p></div>
+  <button class="btn btn-ghost" type="button" onclick="window.print()">Print</button>
+</div>
+<form method="get" class="actions">
+  <select name="month">{% for n, name in months %}<option value="{{ n }}" {% if n == month %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  <select name="year">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+  <button class="btn btn-ghost" type="submit">Show</button>
+</form>
+{% for c in cards %}
+{% ifchanged c.section %}<h2 class="section-gap">{{ c.section }}</h2>{% endifchanged %}
+<div class="card section-gap register-wrap">
+  <h3 class="card-title">{{ c.title }}</h3>
+  <table class="register">
+    {% for t in c.tables %}
+    <tr><th colspan="2">{{ t.heading }}</th></tr>
+    {% for name, value in t.rows %}<tr><td>{{ forloop.counter }}. {{ name }}</td><td>{{ value|floatformat:"0g" }} {{ t.unit }}</td></tr>
+    {% empty %}<tr><td class="muted" colspan="2">None recorded</td></tr>{% endfor %}
+    {% endfor %}
+  </table>
+</div>
+{% endfor %}
+{% endblock %}

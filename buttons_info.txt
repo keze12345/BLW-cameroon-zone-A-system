@@ -1,0 +1,243 @@
+=== templates/partnership/records.html ===
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ title }} · Partnership{% endblock %}
+{% block page_title %}Partnership{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'partnership:summary' %}">← Partnership</a></p>
+<div class="page-header page-header-row">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="muted">Total for {{ year }}: <strong>{{ total|floatformat:"0g" }} FCFA</strong></p>
+  </div>
+  {% if can_record_here %}<a class="btn btn-primary" href="{% url 'partnership:add' %}?{{ kind }}={{ obj.pk }}">{% icon "plus" %} Record partnership</a>{% endif %}
+</div>
+
+<form method="get" class="actions">
+  <select name="year">
+    {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+  </select>
+  <select name="arm">
+    <option value="">All ministry arms</option>
+    {% for a in arms %}<option value="{{ a.pk }}" {% if arm == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">By ministry arm</h2>
+  <table class="register">
+    {% for name, amount in arm_totals %}<tr><td>{{ name }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>
+    {% empty %}<tr><td class="muted">Nothing recorded.</td></tr>{% endfor %}
+  </table>
+</div>
+
+{% if kind != "person" %}
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Members</h2>
+  <p class="muted">Given as a group: {{ group_total|floatformat:"0g" }} FCFA</p>
+  <table class="register">
+    <tr><th>Member</th><th>Under {{ kind_label }}</th><th>Partnered with</th>{% if is_admin %}<th>Given individually</th>{% endif %}</tr>
+    {% for m in members %}
+    <tr>
+      <td><a href="{{ m.url }}?year={{ year }}&arm={{ arm }}">{{ m.name }}</a></td>
+      <td>{{ m.total|floatformat:"0g" }}</td>
+      <td>{% for name, amount in m.arms %}<div>{{ name }}: {{ amount|floatformat:"0g" }}</div>{% empty %}<span class="muted">—</span>{% endfor %}</td>
+      {% if is_admin %}<td>{{ m.individual|floatformat:"0g" }}</td>{% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="muted">No members yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">All records</h2>
+  <table class="register">
+    <tr><th>Date</th><th>Giver</th><th>Given as</th><th>Arm</th><th>FCFA</th><th>Note</th><th></th></tr>
+    {% for r in records %}
+    <tr>
+      <td>{{ r.date|date:"j M Y" }}</td>
+      <td>{{ r.giver }}</td>
+      <td>{{ r.given_as }}</td>
+      <td>{{ r.arm.name }}</td>
+      <td>{{ r.amount|floatformat:"0g" }}</td>
+      <td>{{ r.note }}</td>
+      <td>{% if r.editable %}<a href="{% url 'partnership:edit' r.pk %}">Edit</a>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="muted">No records yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+=== templates/partnership/arms.html ===
+{% extends "layouts/app.html" %}
+{% block title %}Ministry arms · {{ brand.name }}{% endblock %}
+{% block page_title %}Partnership{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'partnership:summary' %}">← Partnership</a></p>
+<form method="post" class="card">
+  {% csrf_token %}
+  <h2 class="card-title">{% if object %}Edit arm{% else %}New ministry arm{% endif %}</h2>
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button>
+</form>
+<div class="card section-gap">
+  <table class="register">
+    {% for a in arms %}
+    <tr><td>{{ a.name }}</td><td><span class="badge">{{ a.get_kind_display }}</span></td><td>{% if a.is_active %}Active{% else %}Inactive{% endif %}</td><td><a href="{% url 'partnership:arm_edit' a.pk %}">Edit</a></td></tr>
+    {% empty %}
+    <tr><td class="muted">No ministry arms yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+=== templates/partnership/form.html ===
+{% extends "layouts/app.html" %}
+{% block title %}Partnership · {{ brand.name }}{% endblock %}
+{% block page_title %}Partnership{% endblock %}
+{% block content %}
+<div class="page-header"><h1>{{ view.heading }}</h1></div>
+<form method="post" class="card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}{% include "partials/_field.html" with field=field %}{% endif %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button>
+  <a class="btn btn-ghost" href="{% url 'partnership:summary' %}">Cancel</a>
+</form>
+{% endblock %}
+=== cellreports templates ===
+detail.html
+form.html
+list.html
+new.html
+=== messaging/models.py ===
+from django.conf import settings
+from django.db import models
+
+
+class Message(models.Model):
+    church = models.ForeignKey("core.Church", on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    title = models.CharField(max_length=120)
+    audience = models.CharField(max_length=150)
+    body = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.title
+
+
+class Recipient(models.Model):
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="recipients")
+    person = models.ForeignKey("people.Person", on_delete=models.CASCADE, related_name="+")
+    phone = models.CharField(max_length=24)
+    text = models.TextField()
+    sent_at = models.DateTimeField("WhatsApp opened", null=True, blank=True)
+
+    class Meta:
+        ordering = ["person__first_name", "person__last_name"]
+=== messaging templates ===
+compose.html
+list.html
+queue.html
+=== leaders ===
+from django.urls import path
+
+from . import views
+
+app_name = "leaders"
+
+urlpatterns = [
+    path("", views.MyMembersView.as_view(), name="members"),
+    path("logins/", views.LoginsView.as_view(), name="logins"),
+    path("person/<int:pk>/edit/", views.EditMemberView.as_view(), name="edit"),
+    path("<str:kind>/<int:pk>/new/", views.NewMemberView.as_view(), name="new"),
+    path("<str:kind>/<int:pk>/add/", views.AddExistingView.as_view(), name="add"),
+    path("<str:kind>/<int:pk>/remove/<int:person_pk>/", views.RemoveMemberView.as_view(), name="remove"),
+]
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
+from django.views import View
+from django.views.generic import CreateView, TemplateView, UpdateView
+
+from accounts.models import User
+from partnership.access import Scope
+from partnership.forms import HeadLoginForm
+from people.models import Person
+from structure.models import Cell, CellMembership, Department, DepartmentMembership, SeniorCell
+
+from .forms import MemberForm
+
+MEMBERSHIPS = {"cell": CellMembership, "department": DepartmentMembership}
+
+
+class LeaderMixin(LoginRequiredMixin):
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        self.scope = Scope(request.user)
+        if not (self.scope.church and self.scope.is_head):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def units(self, kind):
+        return {"cell": self.scope.cells, "department": self.scope.departments}[kind]
+
+    def unit(self):
+        kind = self.kwargs["kind"]
+        if kind not in MEMBERSHIPS:
+            raise Http404
+        return kind, get_object_or_404(self.units(kind), pk=self.kwargs["pk"])
+
+    def available(self, kind, unit):
+        """People who can still be added to this unit."""
+        taken = MEMBERSHIPS[kind].objects.all()
+        if kind == "department":
+            taken = taken.filter(department=unit)
+        return (
+            Person.objects.filter(church=self.scope.church)
+            .exclude(status=Person.Status.INACTIVE)
+            .exclude(pk__in=taken.values("person_id"))
+            .order_by("first_name", "last_name")
+        )
+
+
+class MyMembersView(LeaderMixin, TemplateView):
+    template_name = "leaders/members.html"
+
+    def block(self, kind, unit):
+        ids = MEMBERSHIPS[kind].objects.filter(**{kind: unit}).values("person_id")
+        return {
+            "kind": kind,
+            "unit": unit,
+            "parent": unit.senior_cell if kind == "cell" else None,
+            "members": Person.objects.filter(pk__in=ids).order_by("first_name", "last_name"),
+            "available": self.available(kind, unit),
+        }
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        cells = self.scope.cells.select_related("senior_cell").order_by("senior_cell__name", "name")
+        groups = [
+            ("Cells", [self.block("cell", c) for c in cells]),
+            ("Departments", [self.block("department", d) for d in self.scope.departments.order_by("name")]),
+        ]
+        ctx["groups"] = [(title, blocks) for title, blocks in groups if blocks]
+        ctx["total"] = len({p.pk for _, blocks in groups for b in blocks for p in b["members"]})
+        return ctx
+
+
+class AddExistingView(LeaderMixin, View):

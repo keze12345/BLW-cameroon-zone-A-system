@@ -3,6 +3,7 @@
 {% block title %}Departments · {{ brand.name }}{% endblock %}
 {% block page_title %}Departments{% endblock %}
 {% block content %}
+{% include "structure/_tabs.html" with active="departments" %}
 <div class="page-header page-header-row">
   <h1>Departments</h1>
   <div class="actions">

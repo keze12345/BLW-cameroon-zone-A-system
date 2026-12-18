@@ -4,38 +4,42 @@
 {% block page_title %}Baptism{% endblock %}
 {% block content %}
 <div class="page-header page-header-row">
-  <div><h1>Baptism</h1>
-    <p class="muted">{{ year }}: {{ stats.baptised }} baptised · {{ stats.holy_ghost }} baptised in the Holy Ghost · {{ stats.scheduled }} scheduled · {{ stats.waiting }} ready and waiting</p></div>
+  <div><h1>Baptism</h1><p class="muted">Candidates, the baptism register and certificates.</p></div>
   <a class="btn btn-primary" href="{% url 'baptism:add' %}">{% icon "plus" %} Add candidate</a>
 </div>
 
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Baptised in {{ year }}</div><div class="kpi-value">{{ stats.baptised }}</div></div>
+  <div class="kpi"><div class="kpi-label">Holy Ghost</div><div class="kpi-value">{{ stats.holy_ghost }}</div></div>
+  <div class="kpi"><div class="kpi-label">Scheduled</div><div class="kpi-value">{{ stats.scheduled }}</div></div>
+  <div class="kpi"><div class="kpi-label">Ready and waiting</div><div class="kpi-value">{{ stats.waiting }}</div></div>
+</div>
+
 {% if ready %}
-<div class="card section-gap register-wrap">
-  <h2 class="card-title">Ready for baptism (Foundation School graduates)</h2>
-  <table class="register">
-    {% for p in ready %}<tr><td><a href="{{ p.get_absolute_url }}">{{ p.full_name }}</a></td>
-      <td><a href="{% url 'baptism:add' %}?person={{ p.pk }}">Schedule baptism</a></td></tr>{% endfor %}
-  </table>
+<div class="notice">
+  <strong>Ready for baptism (Foundation School graduates):</strong>
+  {% for p in ready %}<a href="{% url 'baptism:add' %}?person={{ p.pk }}">{{ p.full_name }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
 </div>
 {% endif %}
 
-<div class="card register-wrap section-gap">
-  <table class="register">
-    <tr><th>Reg. no.</th><th>Name</th><th>Date</th><th>Status</th><th>Holy Ghost</th><th>Foundation School</th><th></th></tr>
-    {% for r in records %}
-    <tr>
-      <td>{{ r.register_number|default:"—" }}</td>
-      <td><a href="{{ r.person.get_absolute_url }}">{{ r.person.full_name }}</a></td>
-      <td>{{ r.date|date:"j M Y" }}</td>
-      <td><span class="badge">{{ r.get_status_display }}</span></td>
-      <td>{% if r.holy_ghost %}Yes{% else %}—{% endif %}</td>
-      <td>{% if r.graduate %}Graduated{% else %}Not yet{% endif %}</td>
-      <td><a href="{% url 'baptism:edit' r.pk %}">Edit</a>
-        {% if r.status == "baptised" %} · <a href="{% url 'baptism:certificate' r.pk %}" target="_blank">Certificate</a>{% endif %}</td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="7" class="muted">No candidates yet.</td></tr>
-    {% endfor %}
-  </table>
-</div>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Reg. no.</th><th>Name</th><th>Date</th><th>Status</th><th>Holy Ghost</th><th>Foundation School</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for r in records %}
+  <tr>
+    <td>{{ r.register_number|default:"—" }}</td>
+    <td><a href="{{ r.person.get_absolute_url }}"><strong>{{ r.person.full_name }}</strong></a></td>
+    <td>{{ r.date|date:"j M Y" }}</td>
+    <td><span class="badge">{{ r.get_status_display }}</span></td>
+    <td>{% if r.holy_ghost %}Yes{% else %}—{% endif %}</td>
+    <td>{% if r.graduate %}Graduated{% else %}Not yet{% endif %}</td>
+    <td><div class="row-actions">
+      <a class="btn btn-ghost btn-sm" href="{% url 'baptism:edit' r.pk %}">{% icon "edit" %} Edit</a>
+      {% if r.status == "baptised" %}<a class="btn btn-ghost btn-sm" href="{% url 'baptism:certificate' r.pk %}" target="_blank">Certificate</a>{% endif %}
+      {% if is_church_staff %}<a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'baptism' r.pk %}">Delete</a>{% endif %}
+    </div></td>
+  </tr>
+  {% empty %}<tr><td colspan="7" class="muted">No candidates yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
 {% endblock %}

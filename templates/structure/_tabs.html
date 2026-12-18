@@ -1,0 +1,10 @@
+{% load ui %}
+<nav class="tabs" aria-label="Structure sections">
+  <a class="tab {% if active == 'overview' %}is-active{% endif %}" href="{% url 'structure:overview' %}">Overview</a>
+  <a class="tab {% if active == 'senior' %}is-active{% endif %}" href="{% url 'structure:senior_cells' %}">Senior cells</a>
+  <a class="tab {% if active == 'cells' %}is-active{% endif %}" href="{% url 'structure:cells' %}">Cells</a>
+  <a class="tab {% if active == 'leaders' %}is-active{% endif %}" href="{% url 'structure:leaders' %}">Cell leaders</a>
+  <a class="tab {% if active == 'assign-cells' or active == 'assign-senior-cells' %}is-active{% endif %}" href="{% url 'structure:assign' 'cells' %}">Assign leaders</a>
+  <a class="tab {% if active == 'departments' %}is-active{% endif %}" href="{% url 'structure:departments' %}">Departments</a>
+  <a class="tab {% if active == 'assign-departments' %}is-active{% endif %}" href="{% url 'structure:assign' 'departments' %}">Department heads</a>
+</nav>

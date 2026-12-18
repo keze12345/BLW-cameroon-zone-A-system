@@ -1,0 +1,203 @@
+--- who is who ---
+45 objects imported automatically (use -v 2 for details).
+
+admin | member | None | in departments: []
+pastor | pastor | None | in departments: []
+proffone | member | Mary Manka | in departments: []
+usher | member | John John paul | in departments: []
+Usher1 | member | Doroty Beh | in departments: ['ushering department']
+finance | member | Dinga Awa | in departments: []
+Finance department set to: []
+--- structure/models.py: who heads a department ---
+10:    leader = models.ForeignKey(
+12:        related_name="led_senior_cells", verbose_name="Senior cell leader",
+31:class Cell(models.Model):
+37:    leader = models.ForeignKey(
+39:        related_name="led_cells", verbose_name="Cell leader",
+62:class Department(models.Model):
+65:    head = models.ForeignKey(
+67:        related_name="led_departments", verbose_name="Department head",
+86:class CellMembership(models.Model):
+100:class DepartmentMembership(models.Model):
+--- finance/access.py ---
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
+
+from people.models import Person
+from structure.models import DepartmentMembership
+
+from .models import FinanceSetup
+
+
+def _has_church(user):
+    return bool(user.is_authenticated and user.church_id)
+
+
+def is_pastor(user):
+    """Pastor (or superuser). Voids, closes months, reads the audit log."""
+    return _has_church(user) and (user.is_superuser or user.role == "pastor")
+
+
+def is_finance_team(user):
+    """Head or member of the church's finance department."""
+    if not _has_church(user):
+        return False
+    setup = FinanceSetup.objects.filter(church_id=user.church_id).select_related("department").first()
+    if not setup:
+        return False
+    me = list(Person.objects.filter(user=user, church_id=user.church_id).values_list("pk", flat=True))
+    if not me:
+        return False
+    return setup.department.head_id in me or DepartmentMembership.objects.filter(
+        department=setup.department, person_id__in=me).exists()
+
+
+def can_approve(user):
+    """Pastor or the finance department. Never your own entry (enforced in services)."""
+    return is_pastor(user) or is_finance_team(user)
+
+
+def can_use_finance(user):
+    return can_approve(user)
+
+
+class FinanceRequiredMixin(LoginRequiredMixin):
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not can_use_finance(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return super().get_queryset().filter(church=self.request.user.church)
+--- sidebar filter uses_finance ---
+--- partnership/forms.py ---
+from django import forms
+from django.contrib.auth.password_validation import validate_password
+from django.db.models import Q
+
+from accounts.models import User
+from people.models import Person
+from structure.models import CellMembership, DepartmentMembership
+
+from .models import Arm, Partnership
+
+
+class ArmForm(forms.ModelForm):
+    class Meta:
+        model = Arm
+        fields = ["name", "kind", "is_active"]
+
+
+class PartnershipForm(forms.ModelForm):
+    class Meta:
+        model = Partnership
+        fields = ["arm", "person", "cell", "department", "amount", "date", "note"]
+        widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, scope, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.scope = scope
+        if not self.instance.pk:
+            self.instance.church = scope.church
+        self.fields["arm"].queryset = Arm.objects.filter(Q(is_active=True) | Q(pk=self.instance.arm_id))
+
+        people = Person.objects.filter(church=scope.church)
+        if not scope.is_admin:
+            in_cells = CellMembership.objects.filter(cell__in=scope.cells).values("person_id")
+            in_depts = DepartmentMembership.objects.filter(department__in=scope.departments).values("person_id")
+            people = people.filter(Q(pk__in=in_cells) | Q(pk__in=in_depts))
+        person = self.fields["person"]
+        person.queryset = people
+        person.label_from_instance = lambda p: p.full_name
+
+        for name, units in (("cell", scope.cells), ("department", scope.departments)):
+            field = self.fields[name]
+            field.queryset = units
+            field.label = f"Under {name}"
+            if not units.exists():
+                field.widget = forms.HiddenInput()
+
+    def clean(self):
+        data = super().clean()
+        person, cell, department = data.get("person"), data.get("cell"), data.get("department")
+        if not self.scope.is_admin and not cell and not department:
+            self.add_error(None, "Choose your cell or department.")
+        if person and {"person", "cell", "department"} & set(self.changed_data):
+            for field, model, unit in (("cell", CellMembership, cell),
+                                       ("department", DepartmentMembership, department)):
+                if unit and not model.objects.filter(**{field: unit, "person": person}).exists():
+                    self.add_error(field, f"{person.full_name} is not a member of this {field}.")
+        return data
+
+
+class HeadLoginForm(forms.Form):
+    username = forms.CharField(max_length=150)
+    password = forms.CharField(widget=forms.PasswordInput)
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("That username is taken.")
+        return username
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        validate_password(password)
+        return password
+--- partnership/views.py: new / scope ---
+20:def add_up(records, key):
+27:def link(kind, pk):
+31:def bars(rows):
+39:class AccessMixin(LoginRequiredMixin):
+40:    def dispatch(self, request, *args, **kwargs):
+43:        self.scope = Scope(request.user)
+44:        if not self.scope.allowed:
+49:class FilteredView(AccessMixin, TemplateView):
+50:    def filtered(self):
+51:        mine = Partnership.objects.filter(self.scope.visible_q(), church=self.scope.church)
+61:            Partnership.objects.filter(self.scope.editable_q(), church=self.scope.church)
+71:            "is_admin": self.scope.is_admin,
+76:class DashboardView(FilteredView):
+79:    def get_context_data(self, **kwargs):
+82:        scope, today = self.scope, timezone.localdate()
+83:        cells = scope.cells
+84:        departments = scope.departments
+85:        senior_cells = scope.senior_cells
+86:        if scope.is_admin:
+87:            cells = Cell.objects.filter(church=scope.church)
+88:            departments = Department.objects.filter(church=scope.church)
+89:            senior_cells = SeniorCell.objects.filter(church=scope.church)
+138:class RecordsView(FilteredView):
+141:    def get_context_data(self, **kwargs):
+143:        kind, pk, scope = self.kwargs["kind"], self.kwargs["pk"], self.scope
+148:            obj = get_object_or_404(Person, pk=pk, church=scope.church)
+150:            if not scope.is_admin and not (
+151:                CellMembership.objects.filter(person=obj, cell__in=scope.cells).exists()
+152:                or DepartmentMembership.objects.filter(person=obj, department__in=scope.departments).exists()
+157:            allowed = model.objects.filter(church=scope.church)
+158:            if not scope.is_admin:
+159:                own = {"cell": scope.cells, "department": scope.departments,
+160:                       "senior_cell": scope.senior_cells}[kind]
+189:                (kind == "cell" and scope.cells.filter(pk=obj.pk).exists())
+190:                or (kind == "department" and scope.departments.filter(pk=obj.pk).exists())
+201:class PartnershipFormMixin(AccessMixin):
+203:    form_class = PartnershipForm
+206:    heading = "Record partnership"
+208:    def get_form_kwargs(self):
+209:        return {**super().get_form_kwargs(), "scope": self.scope}
+212:class PartnershipCreateView(PartnershipFormMixin, CreateView):
+213:    def get_initial(self):
+216:    def form_valid(self, form):
+221:class PartnershipUpdateView(PartnershipFormMixin, UpdateView):
+222:    heading = "Edit partnership"
+224:    def get_queryset(self):
+225:        return Partnership.objects.filter(self.scope.editable_q(), church=self.scope.church)
+228:class AdminOnlyMixin(AccessMixin):
+229:    def dispatch(self, request, *args, **kwargs):
+235:class ArmFormMixin(AdminOnlyMixin):
+237:    form_class = ArmForm
+241:    def get_context_data(self, **kwargs):
+245:class ArmCreateView(ArmFormMixin, CreateView):
+249:class ArmUpdateView(ArmFormMixin, UpdateView):

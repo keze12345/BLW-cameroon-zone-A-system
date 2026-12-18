@@ -1,0 +1,28 @@
+{% load ui %}
+{% with u=request.resolver_match.url_name %}
+<nav class="tabs" aria-label="Foundation School">
+  <a class="tab {% if u == 'list' or u == 'add' or u == 'edit' %}is-active{% endif %}" href="{% url 'foundation:list' %}">Batches</a>
+  {% if fs_admin %}
+  <a class="tab {% if u == 'setup' or u == 'lessons' or u == 'classes' or u == 'teachers' or u == 'assign_teachers' %}is-active{% endif %}" href="{% url 'foundation:classes' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Set up</a>
+  <a class="tab {% if u == 'enrol' or u == 'assign_students' %}is-active{% endif %}" href="{% url 'foundation:enrol' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Students</a>
+  {% endif %}
+  {% if batch %}<a class="tab {% if u == 'detail' %}is-active{% endif %}" href="{% url 'foundation:detail' batch.pk %}">Register &amp; marks</a>{% endif %}
+  {% if fs_admin %}<a class="tab {% if u == 'graduates' %}is-active{% endif %}" href="{% url 'foundation:graduates' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Graduates</a>{% endif %}
+</nav>
+{% if fs_admin %}
+{% if u == 'setup' or u == 'lessons' or u == 'classes' or u == 'teachers' or u == 'assign_teachers' %}
+<div class="subtabs">
+  {% if is_church_staff %}<a class="subtab {% if u == 'setup' %}is-active{% endif %}" href="{% url 'foundation:setup' %}">Principal</a>{% endif %}
+  <a class="subtab {% if u == 'lessons' %}is-active{% endif %}" href="{% url 'foundation:lessons' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Lessons</a>
+  <a class="subtab {% if u == 'classes' %}is-active{% endif %}" href="{% url 'foundation:classes' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Classes</a>
+  <a class="subtab {% if u == 'teachers' %}is-active{% endif %}" href="{% url 'foundation:teachers' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Teachers</a>
+  <a class="subtab {% if u == 'assign_teachers' %}is-active{% endif %}" href="{% url 'foundation:assign_teachers' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Assign teachers</a>
+</div>
+{% elif u == 'enrol' or u == 'assign_students' %}
+<div class="subtabs">
+  <a class="subtab {% if u == 'enrol' %}is-active{% endif %}" href="{% url 'foundation:enrol' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Enrol students</a>
+  <a class="subtab {% if u == 'assign_students' %}is-active{% endif %}" href="{% url 'foundation:assign_students' %}{% if batch %}?batch={{ batch.pk }}{% endif %}">Move students</a>
+</div>
+{% endif %}
+{% endif %}
+{% endwith %}

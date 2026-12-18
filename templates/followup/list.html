@@ -10,12 +10,12 @@
   </div>
 </div>
 
-<div class="stats">
-  <div class="stat"><div class="muted">Open cases</div><strong>{{ kpi.open }}</strong></div>
-  <div class="stat"><div class="muted">Not yet contacted</div><strong>{{ kpi.todo }}</strong></div>
-  <div class="stat"><div class="muted">First-timers</div><strong>{{ kpi.first_timers }}</strong></div>
-  <div class="stat"><div class="muted">Absent members</div><strong>{{ kpi.absent }}</strong></div>
-  <div class="stat"><div class="muted">Returned this month</div><strong>{{ kpi.returned }}</strong></div>
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Open cases</div><div class="kpi-value">{{ kpi.open }}</div></div>
+  <div class="kpi"><div class="kpi-label">Not yet contacted</div><div class="kpi-value">{{ kpi.todo }}</div></div>
+  <div class="kpi"><div class="kpi-label">First-timers</div><div class="kpi-value">{{ kpi.first_timers }}</div></div>
+  <div class="kpi"><div class="kpi-label">Absent members</div><div class="kpi-value">{{ kpi.absent }}</div></div>
+  <div class="kpi"><div class="kpi-label">Returned this month</div><div class="kpi-value">{{ kpi.returned }}</div></div>
 </div>
 
 <form method="get" class="filters section-gap">

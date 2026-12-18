@@ -22,7 +22,7 @@
         {% if person %}
         <td>{{ person.full_name }}</td>
         <td>{{ person.phone|default:"—" }}</td>
-        <td>{% if person.user %}<span class="badge">{{ person.user.username }}</span>{% else %}<span class="muted">No login</span>{% endif %}</td>
+        <td>{% if person.user %}<span class="badge">{{ person.user.username }}</span>{% if not person.user.is_active %} <span class="badge late">Disabled</span>{% endif %}{% else %}<span class="muted">No login</span>{% endif %}</td>
         <td>
           {% if person.user.is_superuser %}<span class="muted">Admin account</span>{% else %}
           <form method="post" class="row-actions">
@@ -32,6 +32,12 @@
             <input type="password" name="password" placeholder="{% if person.user %}New password{% else %}Password{% endif %}" autocomplete="new-password" required>
             <button class="btn btn-ghost btn-sm" type="submit">{% if person.user %}Reset{% else %}Create login{% endif %}</button>
           </form>
+          {% if person.user %}
+          <form method="post" class="row-actions">{% csrf_token %}
+            <input type="hidden" name="person" value="{{ person.pk }}"><input type="hidden" name="action" value="toggle">
+            <button class="btn btn-ghost btn-sm" type="submit">{% if person.user.is_active %}Disable login{% else %}Enable login{% endif %}</button>
+          </form>
+          {% endif %}
           {% endif %}
         </td>
         {% else %}

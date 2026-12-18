@@ -3,6 +3,7 @@
 {% block title %}Cells · {{ brand.name }}{% endblock %}
 {% block page_title %}Cells{% endblock %}
 {% block content %}
+{% include "structure/_tabs.html" with active="overview" %}
 <div class="page-header page-header-row">
   <div>
     <h1>Church structure</h1>
@@ -28,6 +29,7 @@
         {% csrf_token %}
         <button class="btn btn-ghost btn-sm" type="submit">{% icon "archive" %} Archive</button>
       </form>
+      <a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'senior-cell' sc.pk %}">Delete</a>
     </div>
   </div>
   {% if sc.active_cells %}

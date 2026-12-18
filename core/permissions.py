@@ -27,3 +27,27 @@ class ChurchScopedMixin(ChurchStaffRequiredMixin):
 
     def get_queryset(self):
         return super().get_queryset().filter(church=self.request.user.church)
+
+
+def is_overseer(user):
+    """Zonal or group leader: attached to a zone or group, not to one church."""
+    return bool(user.is_authenticated and user.church_id and user.role == "overseer")
+
+
+def visible_churches(user):
+    """The local churches this person may look at."""
+    from .models import Church
+    if not (user.is_authenticated and user.church_id):
+        return Church.objects.none()
+    if is_overseer(user):
+        return user.church.local_churches()
+    return Church.objects.filter(pk=user.church_id)
+
+
+class OverseerRequiredMixin(LoginRequiredMixin):
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not is_overseer(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)

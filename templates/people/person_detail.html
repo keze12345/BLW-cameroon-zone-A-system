@@ -21,6 +21,7 @@
       {% if person.tel_link %}<a class="btn btn-ghost" href="{{ person.tel_link }}">{% icon "phone" %} Call</a>{% endif %}
       {% if person.whatsapp_link %}<a class="btn btn-ghost" href="{{ person.whatsapp_link }}" target="_blank" rel="noopener">{% icon "message" %} WhatsApp</a>{% endif %}
       <a class="btn btn-primary" href="{% url 'people:edit' person.pk %}">{% icon "edit" %} Edit</a>
+      {% if is_church_staff %}<a class="btn btn-ghost" href="{% url 'confirm_delete' 'person' person.pk %}">Delete</a>{% endif %}
     </div>
   </div>
 

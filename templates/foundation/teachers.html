@@ -1,0 +1,82 @@
+{% extends "layouts/app.html" %}
+{% load stats %}
+{% block title %}Teachers · Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+{% include "foundation/_nav.html" %}
+<div class="page-header"><h1>Teachers</h1>
+  <p class="muted">The people who teach in Foundation School. Put them in classes under “Assign teachers”.</p></div>
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Teachers</div><div class="kpi-value">{{ rows|length }}</div></div>
+  <div class="kpi"><div class="kpi-label">Approved</div><div class="kpi-value">{{ rows|count_attr:"t.approved" }}</div></div>
+  <div class="kpi"><div class="kpi-label">With a login</div><div class="kpi-value">{{ rows|count_attr:"person.user_id" }}</div></div>
+  <div class="kpi"><div class="kpi-label">Students taught</div><div class="kpi-value">{{ rows|sum_attr:"students" }}</div></div>
+</div>
+
+<form method="post" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="action" value="add">{% if batch %}<input type="hidden" name="batch" value="{{ batch.pk }}">{% endif %}
+  <h2 class="card-title">Add a teacher</h2>
+  <select name="person" required>
+    <option value="">Choose a member</option>
+    {% for p in candidates %}<option value="{{ p.pk }}">{{ p.full_name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit">Add teacher</button>
+</form>
+
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><th>Teacher</th><th>Phone</th><th>Classes</th><th>Students</th><th>Login</th><th>Training and certification</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><a href="{{ r.person.get_absolute_url }}">{{ r.person.full_name }}</a>
+        <div>{% if r.t.approved %}<span class="badge">Approved</span>{% else %}<span class="badge">Pending approval</span>{% endif %}</div>
+        {% if is_church_staff %}
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="{% if r.t.approved %}revoke{% else %}approve{% endif %}">
+          <input type="hidden" name="teacher" value="{{ r.tid }}">{% if batch %}<input type="hidden" name="batch" value="{{ batch.pk }}">{% endif %}
+          <button class="btn btn-ghost btn-sm" type="submit">{% if r.t.approved %}Revoke approval{% else %}Approve{% endif %}</button>
+        </form>
+        {% endif %}</td>
+      <td>{{ r.person.phone|default:"—" }}</td>
+      <td>{% for c in r.classes %}<div>{{ c }}</div>{% empty %}<span class="muted">None yet</span>{% endfor %}</td>
+      <td>{{ r.students }}</td>
+      <td>
+        {% if r.person.user_id %}{{ r.person.user.username }}{% else %}
+        <details><summary>Create login</summary>
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="login"><input type="hidden" name="teacher" value="{{ r.tid }}">
+            {% if batch %}<input type="hidden" name="batch" value="{{ batch.pk }}">{% endif %}
+            <input name="username" placeholder="Username" autocomplete="off" required>
+            <input name="password" type="password" placeholder="Password" autocomplete="new-password" required>
+            <button class="btn btn-ghost btn-sm" type="submit">Create</button>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+      <td>
+        {% if r.cert == "valid" %}<span class="badge">Certified{% if r.t.certificate_expires %} until {{ r.t.certificate_expires|date:"j M Y" }}{% endif %}</span>
+        {% elif r.cert == "expired" %}<span class="badge">Expired {{ r.t.certificate_expires|date:"j M Y" }}</span>
+        {% else %}<span class="muted">Not certified</span>{% endif %}
+        <details><summary>Edit</summary>
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="certify"><input type="hidden" name="teacher" value="{{ r.tid }}">
+            {% if batch %}<input type="hidden" name="batch" value="{{ batch.pk }}">{% endif %}
+            <label>Trained on <input type="date" name="trained_on" value="{{ r.t.trained_on|date:'Y-m-d' }}"></label>
+            <label>Certified on <input type="date" name="certified_on" value="{{ r.t.certified_on|date:'Y-m-d' }}"></label>
+            <label>Expires <input type="date" name="certificate_expires" value="{{ r.t.certificate_expires|date:'Y-m-d' }}"></label>
+            <button class="btn btn-ghost btn-sm" type="submit">Save</button>
+          </form>
+        </details>
+      </td>
+      <td>
+        <form method="post" onsubmit="return confirm('Remove this teacher? They will be taken out of their classes and their students unassigned.')">
+          {% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="teacher" value="{{ r.tid }}">
+          {% if batch %}<input type="hidden" name="batch" value="{{ batch.pk }}">{% endif %}
+          <button class="btn btn-ghost btn-sm" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="muted">No teachers yet. Add the first one above.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

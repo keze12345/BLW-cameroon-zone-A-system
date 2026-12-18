@@ -10,6 +10,12 @@
   </div>
 </div>
 
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Today</div><div class="kpi-value">{{ today_count }}</div></div>
+  <div class="kpi"><div class="kpi-label">Next 7 days</div><div class="kpi-value">{{ upcoming|length }}</div></div>
+  <div class="kpi"><div class="kpi-label">In {{ month_name }}</div><div class="kpi-value">{{ month_items|length }}</div></div>
+</div>
+
 <section class="card">
   <div class="card-head">
     <h2 class="card-title">Next 7 days{% if today_count %} <span class="badge ok">{{ today_count }} today</span>{% endif %}</h2>

@@ -12,7 +12,7 @@ from .models import Arm, Partnership
 class ArmForm(forms.ModelForm):
     class Meta:
         model = Arm
-        fields = ["name", "is_active"]
+        fields = ["name", "kind", "is_active"]
 
 
 class PartnershipForm(forms.ModelForm):
@@ -36,6 +36,8 @@ class PartnershipForm(forms.ModelForm):
         person = self.fields["person"]
         person.queryset = people
         person.label_from_instance = lambda p: p.full_name
+        if not people.exists():
+            person.empty_label = "No members yet. Add them under My Members first."
 
         for name, units in (("cell", scope.cells), ("department", scope.departments)):
             field = self.fields[name]

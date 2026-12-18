@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ cfg.title }} · {{ brand.name }}{% endblock %}
+{% block page_title %}{{ cfg.title }}{% endblock %}
+{% block content %}
+{% include "structure/_tabs.html" with active=active %}
+<div class="page-header"><h1>{{ cfg.title }}</h1>
+  <p class="muted">Pick a person on each row, then press Save once. Leave a row on “Not appointed yet” to remove the leader.</p></div>
+<div class="chips">
+  <a class="chip {% if kind == 'cells' %}is-active{% endif %}" href="{% url 'structure:assign' 'cells' %}">Cells</a>
+  <a class="chip {% if kind == 'senior-cells' %}is-active{% endif %}" href="{% url 'structure:assign' 'senior-cells' %}">Senior cells</a>
+  <a class="chip {% if kind == 'departments' %}is-active{% endif %}" href="{% url 'structure:assign' 'departments' %}">Departments</a>
+</div>
+{% if table %}
+<form method="post">{% csrf_token %}
+<div class="table-wrap"><table class="table">
+  <thead><tr>
+    <th>Name</th>{% if kind == "cells" %}<th class="hide-sm">Senior cell</th>{% endif %}
+    {% for f in cfg.fields %}<th>{{ f.1 }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for row in table %}
+  <tr>
+    <td><strong>{{ row.obj.name }}</strong></td>
+    {% if kind == "cells" %}<td class="hide-sm">{{ row.obj.senior_cell.name|default:"—" }}</td>{% endif %}
+    {% for slot in row.slots %}
+    <td>
+      <select class="assign-select" name="{{ slot.field }}_{{ row.obj.pk }}" aria-label="{{ slot.label }} for {{ row.obj.name }}">
+        <option value="">Not appointed yet</option>
+        {% for p in people %}<option value="{{ p.pk }}" {% if p.pk == slot.current %}selected{% endif %}>{{ p.full_name }}</option>{% endfor %}
+      </select>
+    </td>
+    {% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<div class="actions section-gap"><button class="btn btn-primary" type="submit">Save assignments</button></div>
+</form>
+{% else %}
+<div class="card empty"><h3>Nothing to assign yet</h3><p class="muted">Create some first, then come back here.</p></div>
+{% endif %}
+{% endblock %}

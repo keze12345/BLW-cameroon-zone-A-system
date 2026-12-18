@@ -3,6 +3,7 @@
 {% block title %}Attendance · {{ brand.name }}{% endblock %}
 {% block page_title %}Attendance{% endblock %}
 {% block content %}
+{% include "attendance/_tabs.html" with active="dashboard" %}
 <div class="page-header page-header-row">
   <div>
     <h1>{% if is_admin %}Attendance dashboard{% else %}Attendance{% endif %}</h1>

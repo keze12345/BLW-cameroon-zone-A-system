@@ -1,0 +1,63 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Services · {{ brand.name }}{% endblock %}
+{% block page_title %}Services{% endblock %}
+{% block content %}
+{% include "attendance/_tabs.html" with active=active %}
+<div class="page-header page-header-row">
+  <div><h1>Services and meetings</h1>
+    <p class="muted">{% if current %}Open now: <strong>{{ current }}</strong>{% else %}No service is open.{% endif %}</p></div>
+  <div class="actions">
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="quick"><input type="hidden" name="kind" value="sunday">
+      <button class="btn btn-primary" type="submit">{% icon "calendar" %} Next Sunday</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="quick"><input type="hidden" name="kind" value="midweek">
+      <button class="btn btn-ghost" type="submit">Next Bible study</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="quick"><input type="hidden" name="kind" value="prayer">
+      <button class="btn btn-ghost" type="submit">Next prayer meeting</button></form>
+  </div>
+</div>
+
+<form method="post" class="card section-gap">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="create">
+  <h2 class="card-title">Add a service or special meeting</h2>
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <fieldset class="section-gap">
+    <legend><strong>Ushers taking attendance</strong> <span class="muted">(you can change this later on the roster)</span></legend>
+    {% for u, name in ushers %}<label style="display:inline-flex;gap:6px;margin-right:16px"><input type="checkbox" name="usher" value="{{ u.pk }}"> {{ name }}</label>{% empty %}<p class="muted">No ushers yet. Appoint them on the Ushers tab.</p>{% endfor %}
+  </fieldset>
+  <button class="btn btn-primary section-gap" type="submit">Add service</button>
+</form>
+
+<div class="chips section-gap">
+  {% for chip in chips %}<a class="chip {% if chip.value == flt %}is-active{% endif %}" href="?kind={{ chip.value }}">{{ chip.label }} <span>{{ chip.count }}</span></a>{% endfor %}
+</div>
+
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Date</th><th>Service</th><th>Type</th><th>Present</th><th>Ushers</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for s in services %}
+  <tr>
+    <td>{{ s.date|date:"D j M Y" }}</td>
+    <td><strong>{{ s.name }}</strong></td>
+    <td><span class="badge">{{ s.get_kind_display }}</span></td>
+    <td>{{ s.present }}</td>
+    <td><a href="{% url 'attendance:roster' %}?service={{ s.pk }}">{% if s.duty_count %}{{ s.duty_count }} assigned{% else %}Assign{% endif %}</a></td>
+    <td>
+      <form method="post" action="{% url 'attendance:toggle' s.pk %}" class="row-actions">
+        {% csrf_token %}<input type="hidden" name="next" value="services">
+        <span class="badge">{% if s.is_open %}Open{% else %}Closed{% endif %}</span>
+        <button class="btn btn-ghost btn-sm" type="submit">{% if s.is_open %}Close{% else %}Reopen{% endif %}</button>
+      </form>
+    </td>
+    <td><div class="row-actions">
+      {% if is_church_staff %}<a class="btn btn-ghost btn-sm" href="{% url 'attendance:report' s.pk %}">Report</a>{% endif %}
+      <a class="btn btn-ghost btn-sm" href="{% url 'attendance:service_edit' s.pk %}">{% icon "edit" %} Edit</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'attendance:service_delete' s.pk %}">Delete</a>
+    </div></td>
+  </tr>
+  {% empty %}<tr><td colspan="7" class="muted">No services yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ report.cell.name }} report · {{ brand.name }}{% endblock %}
+{% block page_title %}Cell Reports{% endblock %}
+{% block content %}
+<p class="breadcrumb no-print"><a href="{% url 'cellreports:list' %}">← Cell reports</a></p>
+<div class="page-header page-header-row">
+  <div>
+    <h1>Weekly cell report</h1>
+    <p class="muted">{{ report.cell.name }}{% if report.cell.senior_cell %} · {{ report.cell.senior_cell.name }}{% endif %} · {{ report.meeting_type }} · {{ report.date|date:"l j F Y" }}{% if report.duration %} · {{ report.duration }}{% endif %}</p>
+    <p class="muted">Cell leader: {{ report.cell.leader.full_name|default:"not appointed" }}{% if report.submitted_at %} · Submitted {{ report.submitted_at|date:"j M Y, H:i" }}{% endif %}</p>
+  </div>
+  <div class="actions no-print">
+    <span class="badge {% if report.status == 'reviewed' %}ok{% endif %}">{{ report.get_status_display }}</span>
+    <button type="button" class="btn btn-ghost" onclick="window.print()">Print</button>
+    {% if can_edit %}<a class="btn btn-primary" href="{% url 'cellreports:edit' report.pk %}">Edit report</a>{% endif %}
+    {% if can_approve and report.status == 'submitted' %}
+    <form method="post" action="{% url 'cellreports:approve' report.pk %}">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn btn-primary" type="submit">Approve report</button></form>
+    {% elif can_approve and report.status == 'reviewed' %}
+    <form method="post" action="{% url 'cellreports:approve' report.pk %}">{% csrf_token %}<input type="hidden" name="action" value="undo"><button class="btn btn-ghost" type="submit">Undo approval</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="muted">Attendance</div><div class="kpi">{{ report.total_attendance }}</div></div>
+  <div class="stat"><div class="muted">First-timers</div><div class="kpi">{{ report.first_timers }}</div></div>
+  <div class="stat"><div class="muted">Saved</div><div class="kpi">{{ report.saved }}</div></div>
+  <div class="stat"><div class="muted">Holy Ghost</div><div class="kpi">{{ report.filled_with_holy_ghost }}</div></div>
+  <div class="stat"><div class="muted">Finance (FCFA)</div><div class="kpi">{{ report.total_offering|floatformat:"0g" }}</div></div>
+  <div class="stat"><div class="muted">Partnership (FCFA)</div><div class="kpi">{{ partnership_total|floatformat:"0g" }}</div></div>
+</div>
+
+<section class="card">
+  <h2 class="card-title">Meeting programme</h2>
+  <table class="register">
+    <thead><tr><th>Activity</th><th>Time</th><th>Handled by</th></tr></thead>
+    <tbody>{% for a in activities %}<tr><td>{{ a.name }}</td><td>{{ a.time|default:"—" }}</td><td>{{ a.handled_by|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+
+<section class="card section-gap">
+  <h2 class="card-title">Attendance</h2>
+  <div class="dash-grid">
+    <div><strong>Present ({{ present|length }})</strong><ul>{% for p in present %}<li>{{ p.full_name }}</li>{% empty %}<li class="muted">No names ticked.</li>{% endfor %}</ul></div>
+    <div><strong>Absent members ({{ absent|length }})</strong><ul>{% for p in absent %}<li>{{ p.full_name }}</li>{% empty %}<li class="muted">Nobody.</li>{% endfor %}</ul></div>
+  </div>
+</section>
+
+<div class="dash-grid section-gap">
+  <section class="card">
+    <h2 class="card-title">Finance record</h2>
+    <table class="register">
+      {% for label, amount in finance %}<tr><td>{{ label }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>{% endfor %}
+      <tr class="total-row"><td>Total</td><td>{{ report.total_offering|floatformat:"0g" }}</td></tr>
+    </table>
+    <p class="muted">Submitted {{ report.finance_date_submitted|date:"j M Y"|default:"—" }} · Collected by {{ report.finance_collected_by|default:"—" }}</p>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Partnership records</h2>
+    <p>Number of partners: <strong>{{ report.number_of_partners }}</strong></p>
+    <table class="register">
+      {% for p in partnerships %}<tr><td>{{ p.arm.name }}</td><td>{{ p.amount|floatformat:"0g" }}</td></tr>{% endfor %}
+      <tr class="total-row"><td>Total</td><td>{{ partnership_total|floatformat:"0g" }}</td></tr>
+    </table>
+    <p class="muted">Submitted {{ report.partnership_date_submitted|date:"j M Y"|default:"—" }} · Collected by {{ report.partnership_collected_by|default:"—" }}</p>
+  </section>
+</div>
+
+<section class="card section-gap">
+  <h2 class="card-title">Testimonies</h2>
+  <p>{{ report.testimonies|linebreaksbr|default:"—" }}</p>
+  <h2 class="card-title">Summary of plans for the month</h2>
+  <p>{{ report.plans|linebreaksbr|default:"—" }}</p>
+  <h2 class="card-title">Challenges encountered</h2>
+  <p>{{ report.challenges|linebreaksbr|default:"—" }}</p>
+</section>
+
+<section class="card section-gap register-wrap">
+  <h2 class="card-title">Soul winning and follow-up</h2>
+  <table class="register">
+    <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Followed up</th><th>Feedback</th></tr></thead>
+    <tbody>
+      {% for s in souls %}
+      <tr><td>{{ s.name }}</td><td>{{ s.phone|default:"—" }}</td><td>{{ s.email|default:"—" }}</td><td>{{ s.address|default:"—" }}</td>
+        <td>{{ s.date_followed_up|date:"j M Y"|default:"—" }}</td><td>{{ s.feedback|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="muted">None recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card section-gap">
+  <h2 class="card-title">Other information</h2>
+  <p>Brethren in an activity department in the fellowship: <strong>{{ report.brethren_in_activity_department }}</strong></p>
+  <p>Brethren with responsibility in the cell: <strong>{{ report.brethren_with_responsibility }}</strong></p>
+</section>
+
+{% if report.reviewed_by %}<p class="muted section-gap">Approved by {{ report.reviewed_by.get_full_name|default:report.reviewed_by.username }} on {{ report.reviewed_at|date:"j M Y, H:i" }}</p>{% endif %}
+{% if can_remark %}
+<form method="post" action="{% url 'cellreports:remark' report.pk %}" class="card section-gap no-print">
+  {% csrf_token %}
+  <h2 class="card-title">Pastor's remark</h2>
+  <textarea name="remark" rows="4">{{ report.pastor_remark }}</textarea>
+  <button class="btn btn-primary" type="submit">Save remark</button>
+</form>
+{% elif report.pastor_remark %}
+<section class="card section-gap">
+  <h2 class="card-title">Pastor's remark</h2>
+  <p>{{ report.pastor_remark|linebreaksbr }}</p>
+</section>
+{% endif %}
+{% endblock %}

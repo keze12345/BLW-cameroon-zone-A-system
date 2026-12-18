@@ -29,7 +29,8 @@
 </div>
 {% endif %}
 
-<form method="get" class="card filters section-gap">
+<details class="card section-gap"><summary><strong>Filters</strong> <span class="muted">period, senior cell, cell, status, search</span></summary>
+<form method="get" class="filters">
   <div class="form-grid">
     <label>Period
       <select name="period" id="period">
@@ -67,6 +68,7 @@
     <a class="btn btn-ghost" href="{% url 'cellreports:list' %}">Reset</a>
   </div>
 </form>
+</details>
 
 <div class="stats section-gap">
   <div class="stat"><div class="muted">Cells reported</div><div class="kpi">{{ kpi.reported }} of {{ kpi.cells }}</div><small class="muted">{{ kpi.rate }}%</small></div>
@@ -208,7 +210,7 @@
         <td>{{ r.total_attendance }}</td><td>{{ r.first_timers }}</td><td>{{ r.saved }}</td><td>{{ r.filled_with_holy_ghost }}</td>
         <td>{{ r.total_offering|floatformat:"0g" }}</td><td>{{ r.partner_total|default:0|floatformat:"0g" }}</td>
         <td><span class="badge">{{ r.get_status_display }}</span></td>
-        <td><a href="{{ r.get_absolute_url }}">View</a>{% if r.can_edit %} · <a href="{% url 'cellreports:edit' r.pk %}">Edit</a>{% endif %}</td>
+        <td><a href="{{ r.get_absolute_url }}">View</a>{% if r.can_edit %} · <a href="{% url 'cellreports:edit' r.pk %}">Edit</a>{% endif %}{% if is_church_staff %} · <a href="{% url 'confirm_delete' 'cell-report' r.pk %}">Delete</a>{% endif %}</td>
       </tr>
       {% empty %}
       <tr><td colspan="12" class="muted">No reports match these filters.</td></tr>

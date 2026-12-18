@@ -8,6 +8,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import CreateView, TemplateView, UpdateView
 
+from core.permissions import is_church_staff
 from people.models import Person
 from structure.models import Cell, CellMembership, Department, DepartmentMembership, SeniorCell
 
@@ -105,6 +106,8 @@ class DashboardView(FilteredView):
             total=sum(r.amount for r in records),
             this_month=by_month.get(today.month, 0) if filters["year"] == today.year else None,
             givers=len(people),
+            local=sum(r.amount for r in records if r.arm.kind == Arm.Kind.LOCAL),
+            ministry=sum(r.amount for r in records if r.arm.kind == Arm.Kind.MINISTRY),
             outside=sum(r.amount for r in records if not r.cell_id and not r.department_id),
             months=[
                 {"label": name, "total": by_month.get(i, 0),
@@ -224,7 +227,7 @@ class PartnershipUpdateView(PartnershipFormMixin, UpdateView):
 
 class AdminOnlyMixin(AccessMixin):
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and not request.user.is_superuser:
+        if request.user.is_authenticated and not (request.user.is_superuser or is_church_staff(request.user)):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 

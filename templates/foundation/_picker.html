@@ -1,0 +1,11 @@
+{% if picker %}
+<form method="get" action="{{ picker_url }}" class="actions">
+  <label class="muted" for="batch-pick">Batch</label>
+  <select id="batch-pick" name="batch" onchange="this.form.submit()">
+    {% for b in picker %}<option value="{{ b.pk }}" {% if batch and b.pk == batch.pk %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+  </select>
+  <noscript><button class="btn btn-ghost" type="submit">Show</button></noscript>
+</form>
+{% else %}
+<div class="notice">There are no batches yet. <a href="{% url 'foundation:add' %}">Create the first batch</a>.</div>
+{% endif %}

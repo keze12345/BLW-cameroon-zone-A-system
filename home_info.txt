@@ -1,0 +1,176 @@
+=== templates/core/home.html ===
+{% extends "layouts/app.html" %}
+{% load ui foundation_tags partnership_tags finance_tags attendance_tags cellreport_tags followup_tags %}
+{% block title %}Dashboard · {{ brand.name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Dashboard Overview</h1>
+  <p class="muted">{{ greeting }}, {{ user.first_name|default:user.username }}. Here's what's happening today.</p>
+</div>
+
+{% if is_church_staff %}
+{% include "core/_overview.html" %}
+
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">People by status</h2><a href="{% url 'people:list' %}">View all</a></div>
+    {% if donut.total %}
+    <div class="donut-wrap">
+      <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="People by status">
+        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f0e6e3" stroke-width="6"></circle>
+        {% for sg in donut.segs %}{% if sg.n %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ sg.color }}" stroke-width="6" stroke-dasharray="{{ sg.dash }}" stroke-dashoffset="{{ sg.offset }}"></circle>{% endif %}{% endfor %}
+        <text x="21" y="21.5" text-anchor="middle" class="donut-n">{{ donut.total }}</text>
+        <text x="21" y="26" text-anchor="middle" class="donut-l">people</text>
+      </svg>
+      <ul class="legend">
+        {% for sg in donut.segs %}<li><span class="dot" style="background: {{ sg.color }}"></span>{{ sg.label }} <strong>{{ sg.n }}</strong> <span class="muted">{{ sg.pct }}%</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% else %}<p class="muted">Add people and the chart will appear here.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Attendance trend</h2><a href="{% url 'attendance:home' %}">Details</a></div>
+    {% if trend.pts %}
+    <svg viewBox="0 0 300 130" class="trend" role="img" aria-label="Attendance over recent services">
+      <line x1="20" y1="105" x2="290" y2="105" stroke="#eadfdc"></line>
+      <polygon points="{{ trend.area }}" fill="#a8191a" opacity="0.10"></polygon>
+      <polyline points="{{ trend.line }}" fill="none" stroke="#a8191a" stroke-width="2.5" stroke-linejoin="round"></polyline>
+      {% for pt in trend.pts %}
+      <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="3.5" fill="#fff" stroke="#a8191a" stroke-width="2"></circle>
+      <text x="{{ pt.x }}" y="{{ pt.y|add:'-8' }}" text-anchor="middle" class="trend-n">{{ pt.count }}</text>
+      <text x="{{ pt.x }}" y="121" text-anchor="middle" class="trend-l">{{ pt.label }}</text>
+      {% endfor %}
+    </svg>
+    {% else %}<p class="muted">No attendance recorded yet. Take attendance at a service and the trend will appear here.</p>{% endif %}
+  </section>
+</div>
+
+{% include "core/_dashboard.html" %}
+
+<section class="card section-gap">
+  <div class="card-head"><h2 class="card-title">Quick actions</h2></div>
+  <div class="qa-row">
+    <a class="qa t-red" href="{% url 'people:first_timer' %}">{% icon "user-plus" %}<span>Add first-timer</span></a>
+    <a class="qa t-gold" href="{% url 'people:add' %}">{% icon "plus" %}<span>Add person</span></a>
+    {% if user|uses_attendance %}<a class="qa t-navy" href="{% url 'attendance:home' %}">{% icon "check" %}<span>Attendance</span></a>{% endif %}
+    {% if user|uses_followup %}<a class="qa t-maroon" href="{% url 'followup:list' %}">{% icon "user" %}<span>Follow-up</span></a>{% endif %}
+    {% if user|uses_foundation %}<a class="qa t-amber" href="{% url 'foundation:list' %}">{% icon "book-open" %}<span>Foundation School</span></a>{% endif %}
+    {% if user|uses_cell_reports %}<a class="qa t-slate" href="{% url 'cellreports:list' %}">{% icon "clipboard" %}<span>Cell reports</span></a>{% endif %}
+  </div>
+</section>
+{% else %}
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Your profile</h2>
+    <dl class="dl">
+      <dt>Church</dt><dd>{{ user.church|default:"Not assigned" }}</dd>
+      <dt>Role</dt><dd><span class="badge">{{ user.get_role_display }}</span></dd>
+      <dt>Username</dt><dd>{{ user.username }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Getting started</h2>
+    <p class="muted">Use the menu on the left to open the sections available to you.</p>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+=== templates/core/_dashboard.html (first 60 lines) ===
+{% load ui %}
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Needs your attention</h2></div>
+    <ul class="plain-list dash-attn">
+      <li><a href="{% url 'followup:list' %}"><strong>{{ dash.followup_todo }}</strong> people not yet contacted
+        <span class="muted">· {{ dash.followup_open }} open follow-up case{{ dash.followup_open|pluralize }}</span></a></li>
+      <li><a href="{% url 'cellreports:list' %}"><strong>{{ dash.awaiting_approval }}</strong> cell report{{ dash.awaiting_approval|pluralize }} awaiting approval</a></li>
+      <li><a href="{% url 'cellreports:list' %}"><strong>{{ dash.missing_cells|length }}</strong> of {{ dash.cells_total }} cells did not report last week
+        <span class="muted">({{ dash.week_label }})</span></a></li>
+    </ul>
+    {% if dash.missing_cells %}
+    <p class="muted" style="margin-top: var(--space-3)">Cells without a report:</p>
+    <ul class="plain-list">
+      {% for c in dash.missing_cells|slice:":5" %}
+      <li>{{ c.name }} <span class="muted">· {{ c.leader.full_name|default:"no leader assigned" }}</span></li>
+      {% endfor %}
+      {% if dash.missing_cells|length > 5 %}<li class="muted">and {{ dash.missing_cells|length|add:"-5" }} more</li>{% endif %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Recently added</h2><a href="{% url 'people:list' %}">View all</a></div>
+    {% if recent_people %}
+    <ul class="plain-list">
+      {% for p in recent_people %}
+      <li><a class="person-row" href="{{ p.get_absolute_url }}">
+        {% include "people/_avatar.html" with person=p %}
+        <span class="person-row-main"><strong>{{ p.full_name }}</strong>
+          <small class="muted">Added {{ p.created_at|timesince }} ago</small></span>
+        {% include "people/_status_badge.html" with person=p %}
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty"><p class="muted">No one registered yet.</p>
+      <a class="btn btn-primary" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a></div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2 section-gap">
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Birthdays</h2><a href="{% url 'birthdays:list' %}">Open</a></div>
+    {% if dash.birthdays %}
+    <p><strong>{{ dash.birthdays|length }}</strong> in the next 7 days</p>
+    <ul class="plain-list">
+      {% for b in dash.birthdays|slice:":4" %}
+      <li>{{ b.person.full_name }} <span class="muted">· {% if b.today %}Today{% else %}{{ b.date|date:"D j M" }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No birthdays in the next 7 days.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title">Foundation School</h2><a href="{% url 'foundation:list' %}">View all</a></div>
+    {% if dash.batches %}
+    <ul class="plain-list">
+      {% for b in dash.batches %}
+=== templates/core/_overview.html (first 40 lines) ===
+{% load ui %}
+<div class="ov-grid">
+  <a class="ov-card t-red" href="{% url 'people:list' %}">
+    <div>
+      <div class="ov-label">Total people</div>
+      <div class="ov-value">{{ stats.0.value }}</div>
+      <div class="ov-sub">{{ stats.0.hint }}</div>
+    </div>
+    <div class="ov-icon">{% icon "users" %}</div>
+  </a>
+  <a class="ov-card t-gold" href="{% url 'attendance:home' %}">
+    <div>
+      <div class="ov-label">Last service</div>
+      <div class="ov-value">{% if dash.att %}{{ dash.att.last.count }}{% else %}—{% endif %}</div>
+      <div class="ov-sub">{% if dash.att %}{{ dash.att.last.date|date:"D j M" }}{% if dash.att.delta is not None %} · {% if dash.att.delta > 0 %}+{% endif %}{{ dash.att.delta }} vs average{% endif %}{% else %}No attendance yet{% endif %}</div>
+    </div>
+    <div class="ov-icon">{% icon "check" %}</div>
+  </a>
+  <a class="ov-card t-maroon" href="{% url 'followup:list' %}">
+    <div>
+      <div class="ov-label">Open follow-ups</div>
+      <div class="ov-value">{{ dash.followup_open }}</div>
+      <div class="ov-sub">{{ dash.followup_todo }} not yet contacted</div>
+    </div>
+    <div class="ov-icon">{% icon "user-plus" %}</div>
+  </a>
+  <a class="ov-card t-amber" href="{% url 'cellreports:list' %}">
+    <div>
+      <div class="ov-label">Souls saved this month</div>
+      <div class="ov-value">{{ dash.saved_month }}</div>
+      <div class="ov-sub">{{ dash.baptised_month }} baptised this month</div>
+    </div>
+    <div class="ov-icon">{% icon "gift" %}</div>
+  </a>
+</div>

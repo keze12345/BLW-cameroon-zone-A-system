@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Usher roster · {{ brand.name }}{% endblock %}
+{% block page_title %}Usher roster{% endblock %}
+{% block content %}
+{% include "attendance/_tabs.html" with active=active %}
+<div class="page-header"><h1>Usher roster</h1>
+  <p class="muted">Choose who is on duty for a service. Any usher can still check people in; the roster is for planning.</p></div>
+{% if service %}
+<form method="get" class="actions">
+  <select class="assign-select" name="service" onchange="this.form.submit()" aria-label="Service">
+    {% for s in services %}<option value="{{ s.pk }}" {% if s.pk == service.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+</form>
+<form method="post" class="section-gap">
+  {% csrf_token %}<input type="hidden" name="service" value="{{ service.pk }}">
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>On duty</th><th>Usher</th><th>Username</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><input type="checkbox" name="usher" value="{{ r.user.pk }}" {% if r.on %}checked{% endif %} aria-label="{{ r.name }} on duty"></td>
+      <td><strong>{{ r.name }}</strong></td><td>{{ r.user.username }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="actions section-gap"><button class="btn btn-primary" type="submit">Save roster</button></div>
+  {% else %}
+  <div class="card empty"><h3>No active ushers yet</h3><a class="btn btn-primary" href="{% url 'attendance:ushers' %}">Appoint ushers</a></div>
+  {% endif %}
+</form>
+{% else %}
+<div class="card empty"><h3>No services yet</h3><a class="btn btn-primary" href="{% url 'attendance:services' %}">Create a service</a></div>
+{% endif %}
+{% endblock %}

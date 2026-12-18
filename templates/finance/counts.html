@@ -3,7 +3,7 @@
 {% block title %}Count sheets · Finance{% endblock %}
 {% block page_title %}Finance{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="{% url 'finance:list' %}">← Finance</a></p>
+{% include "finance/_tabs.html" %}
 <div class="page-header page-header-row">
   <div><h1>Count sheets</h1><p class="muted">The Sunday count, signed by two counters.</p></div>
   <a class="btn btn-primary" href="{% url 'finance:count_new' %}">{% icon "plus" %} New count</a>

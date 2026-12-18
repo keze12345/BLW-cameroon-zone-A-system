@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% block title %}Remove {{ obj }} · {{ brand.name }}{% endblock %}
+{% block page_title %}Remove {{ entry.noun }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ back }}">← Cancel and go back</a></p>
+<div class="page-header">
+  <h1>{{ obj }}</h1>
+  <p class="muted">You are about to remove this {{ entry.noun }}.</p>
+</div>
+
+{% if soft_available %}
+<form method="post" class="card section-gap">
+  {% csrf_token %}
+  <h2 class="card-title">{{ soft_label }} (recommended)</h2>
+  <p class="muted">Keeps all history and records. You can bring it back later. This is the safe choice.</p>
+  <button class="btn btn-primary" type="submit" name="action" value="soft">{{ soft_label }}</button>
+</form>
+{% elif soft_done %}
+<div class="notice">This {{ entry.noun }} is already {{ soft_label|lower }}d. You can still delete it permanently below.</div>
+{% endif %}
+
+<section class="card section-gap">
+  <h2 class="card-title">Delete permanently</h2>
+  {% if blocked %}
+    <div class="notice">
+      <strong>This cannot be deleted because other records depend on it:</strong>
+      <ul>{% for name, n in blocked %}<li>{{ n }} {{ name }}</li>{% endfor %}</ul>
+      {% if soft_label %}Use <strong>{{ soft_label }}</strong> above instead.{% endif %}
+    </div>
+  {% else %}
+    {% if rows %}
+    <p>Deleting permanently also erases:</p>
+    <ul>{% for name, n in rows %}<li><strong>{{ n }}</strong> {{ name }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">Nothing else depends on it.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label class="check"><input type="checkbox" name="confirm"> I understand this cannot be undone.</label>
+      <div style="margin-top: var(--space-3)">
+        <button class="btn btn-danger" type="submit" name="action" value="delete">Delete permanently</button>
+        <a class="btn btn-ghost" href="{{ back }}">Cancel</a>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

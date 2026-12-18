@@ -4,7 +4,7 @@
 {% block body %}
 <div class="lead">This is to certify that</div>
 <div class="name">{{ enrolment.person.full_name }}</div>
-<div class="text">has successfully completed all {{ enrolment.batch.total_classes }} classes of<br><strong>Foundation School</strong> ({{ enrolment.batch.name }}).</div>
+<div class="text">has successfully completed all {{ enrolment.batch.total_classes }} lessons of<br><strong>Foundation School</strong> ({{ enrolment.batch.name }}).</div>
 <div class="meta">Graduated on {{ enrolment.graduated_on|date:"j F Y" }}</div>
 {% endblock %}
 {% block signatures %}<div>Pastor</div><div>Foundation School teacher{% if enrolment.batch.teacher %}: {{ enrolment.batch.teacher.full_name }}{% endif %}</div>{% endblock %}

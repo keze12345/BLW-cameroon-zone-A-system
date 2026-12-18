@@ -6,14 +6,20 @@ from django.utils import timezone
 
 
 class Arm(models.Model):
+    class Kind(models.TextChoices):
+        MINISTRY = "ministry", "Ministry partnership"
+        LOCAL = "local", "Local partnership"
+
     name = models.CharField(max_length=120, unique=True)
+    kind = models.CharField("Type", max_length=10, choices=Kind.choices, default=Kind.MINISTRY,
+                            help_text="Local: maintains this church. Ministry: the wider ministry.")
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["kind", "name"]
 
     def __str__(self):
-        return self.name
+        return f"{self.name} ({self.get_kind_display().split()[0]})"
 
 
 class Partnership(models.Model):

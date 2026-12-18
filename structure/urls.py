@@ -16,5 +16,9 @@ urlpatterns = [
     path("departments/add/", views.DepartmentCreateView.as_view(), name="department_add"),
     path("departments/<int:pk>/", views.DepartmentDetailView.as_view(), name="department_detail"),
     path("departments/<int:pk>/edit/", views.DepartmentUpdateView.as_view(), name="department_edit"),
+    path("senior-cells/", views.SeniorCellsView.as_view(), name="senior_cells"),
+    path("cells/", views.CellsView.as_view(), name="cells"),
+    path("leaders/", views.LeadersView.as_view(), name="leaders"),
+    path("assign/<slug:kind>/", views.AssignView.as_view(), name="assign"),
     path("<slug:kind>/<int:pk>/archive/", views.ArchiveToggleView.as_view(), name="archive"),
 ]

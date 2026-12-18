@@ -191,3 +191,160 @@ class ArchiveToggleView(ChurchStaffRequiredMixin, View):
 
 class DepartmentsView(OverviewView):
     template_name = "structure/departments.html"
+
+
+# ---------------------------------------------------------------- tabs
+from people.models import Person  # noqa: E402
+
+ASSIGN = {
+    "cells": {"model": Cell, "title": "Assign cell leaders",
+              "fields": [("leader", "Cell leader"), ("bible_teacher", "Bible teacher")]},
+    "senior-cells": {"model": SeniorCell, "title": "Assign senior cell leaders",
+                     "fields": [("leader", "Senior cell leader")]},
+    "departments": {"model": Department, "title": "Assign department heads",
+                    "fields": [("head", "Department head")]},
+}
+
+
+class SeniorCellsView(ChurchStaffRequiredMixin, TemplateView):
+    template_name = "structure/senior_cells.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["senior_cells"] = (
+            SeniorCell.objects.filter(church=self.request.user.church, is_active=True)
+            .select_related("leader")
+            .annotate(cell_count=Count("cells", filter=Q(cells__is_active=True)))
+            .order_by("name")
+        )
+        ctx["active"] = "senior"
+        return ctx
+
+
+class CellsView(ChurchStaffRequiredMixin, TemplateView):
+    template_name = "structure/cells.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        church = self.request.user.church
+        base = Cell.objects.filter(church=church, is_active=True)
+        flt = self.request.GET.get("filter", "")
+        cells = (
+            base.select_related("senior_cell", "leader", "bible_teacher")
+            .annotate(member_count=Count("memberships"))
+            .order_by("senior_cell__name", "name")
+        )
+        if flt == "noleader":
+            cells = cells.filter(leader__isnull=True)
+        elif flt == "loose":
+            cells = cells.filter(senior_cell__isnull=True)
+        elif flt.isdigit():
+            cells = cells.filter(senior_cell_id=int(flt))
+        chips = [
+            {"label": "All cells", "value": "", "count": base.count()},
+            {"label": "No leader", "value": "noleader", "count": base.filter(leader__isnull=True).count()},
+            {"label": "No senior cell", "value": "loose", "count": base.filter(senior_cell__isnull=True).count()},
+        ]
+        for sc in SeniorCell.objects.filter(church=church, is_active=True).order_by("name"):
+            chips.append({"label": sc.name, "value": str(sc.pk), "count": base.filter(senior_cell=sc).count()})
+        ctx.update(cells=cells, chips=chips, flt=flt, active="cells")
+        return ctx
+
+
+class LeadersView(ChurchStaffRequiredMixin, TemplateView):
+    template_name = "structure/leaders.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        church = self.request.user.church
+        act = {"is_active": True}
+        people = (
+            Person.objects.filter(church=church)
+            .filter(
+                Q(led_cells__is_active=True) | Q(led_senior_cells__is_active=True)
+                | Q(taught_cells__is_active=True) | Q(led_departments__is_active=True)
+            )
+            .distinct()
+            .select_related("user")
+            .prefetch_related(
+                Prefetch("led_senior_cells", queryset=SeniorCell.objects.filter(**act)),
+                Prefetch("led_cells", queryset=Cell.objects.filter(**act)),
+                Prefetch("taught_cells", queryset=Cell.objects.filter(**act)),
+                Prefetch("led_departments", queryset=Department.objects.filter(**act)),
+            )
+            .order_by("last_name", "first_name")
+        )
+        ctx.update(
+            people=people,
+            cells_without_leader=Cell.objects.filter(church=church, is_active=True, leader__isnull=True).count(),
+            active="leaders",
+        )
+        return ctx
+
+
+class AssignView(ChurchStaffRequiredMixin, TemplateView):
+    template_name = "structure/assign.html"
+
+    def config(self):
+        cfg = ASSIGN.get(self.kwargs["kind"])
+        if cfg is None:
+            raise Http404
+        return cfg
+
+    def rows(self, cfg):
+        qs = cfg["model"].objects.filter(church=self.request.user.church, is_active=True)
+        if cfg["model"] is Cell:
+            return list(qs.select_related("senior_cell").order_by("senior_cell__name", "name"))
+        return list(qs.order_by("name"))
+
+    def people(self, rows, cfg):
+        current = {getattr(r, f"{f}_id") for r in rows for f, _ in cfg["fields"]} - {None}
+        return list(
+            Person.objects.filter(church=self.request.user.church)
+            .filter(~Q(status=Person.Status.INACTIVE) | Q(pk__in=current))
+            .order_by("last_name", "first_name")
+        )
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        cfg = self.config()
+        rows = self.rows(cfg)
+        kind = self.kwargs["kind"]
+        ctx.update(
+            cfg=cfg,
+            kind=kind,
+            people=self.people(rows, cfg),
+            table=[
+                {"obj": r, "slots": [{"field": f, "label": l, "current": getattr(r, f"{f}_id")}
+                                     for f, l in cfg["fields"]]}
+                for r in rows
+            ],
+            active=f"assign-{kind}",
+        )
+        return ctx
+
+    def post(self, request, *args, **kwargs):
+        cfg = self.config()
+        rows = self.rows(cfg)
+        allowed = {p.pk for p in self.people(rows, cfg)}
+        changed = 0
+        for r in rows:
+            touched = []
+            for f, _ in cfg["fields"]:
+                raw = request.POST.get(f"{f}_{r.pk}")
+                if raw is None:
+                    continue
+                if raw == "":
+                    new = None
+                elif raw.isdigit() and int(raw) in allowed:
+                    new = int(raw)
+                else:
+                    continue
+                if getattr(r, f"{f}_id") != new:
+                    setattr(r, f"{f}_id", new)
+                    touched.append(f)
+            if touched:
+                r.save(update_fields=touched)
+                changed += 1
+        messages.success(request, f"Saved. {changed} row{'s' if changed != 1 else ''} updated." if changed else "No changes to save.")
+        return redirect(request.path)

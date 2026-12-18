@@ -1,0 +1,57 @@
+{% extends "layouts/app.html" %}
+{% block title %}Zone dashboard · {{ brand.name }}{% endblock %}
+{% block page_title %}Zone{% endblock %}
+{% block content %}
+{% include "core/_zone_tabs.html" %}
+<div class="page-header">
+  <h1>{{ node.name }}</h1>
+  <p class="muted">Churches compared · {{ month|date:"F Y" }}</p>
+</div>
+
+<div class="stats">
+  <a class="stat" href="{% url 'zone_churches' %}" style="text-decoration:none;color:inherit"><div class="muted">Add a church</div><div class="kpi">+</div><small class="muted">With its pastor's login</small></a>
+  <a class="stat" href="{% url 'zone_logins' %}" style="text-decoration:none;color:inherit"><div class="muted">Church logins</div><div class="kpi">{{ login_count }}</div><small class="muted">Reset or disable a login</small></a>
+  <a class="stat" href="#attention" style="text-decoration:none;color:inherit"><div class="muted">Needs attention</div><div class="kpi">{{ alerts|length }}</div><small class="muted">{% if alerts %}See below{% else %}All clear{% endif %}</small></a>
+  <a class="stat" href="#churches" style="text-decoration:none;color:inherit"><div class="muted">Open a church</div><div class="kpi">{{ rows|length }}</div><small class="muted">Read-only view</small></a>
+</div>
+
+<div class="stats section-gap">
+  <div class="stat"><div class="muted">People</div><div class="kpi">{{ totals.people }}</div></div>
+  <div class="stat"><div class="muted">First-timers</div><div class="kpi">{{ totals.first }}</div></div>
+  <div class="stat"><div class="muted">Cell reports this month</div><div class="kpi">{{ totals.reports }}</div></div>
+  <div class="stat"><div class="muted">Approved income this month (FCFA)</div><div class="kpi">{{ totals.income|floatformat:"0g" }}</div></div>
+</div>
+
+<div class="card section-gap" id="attention">
+  <h2 class="card-title">Needs attention</h2>
+  {% for a in alerts %}
+  <div class="row-actions" style="justify-content:space-between;padding:6px 0">
+    <span><strong>{{ a.church.name }}</strong> {{ a.text }}</span>
+    <form method="post" action="{% url 'zone_view_church' a.church.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">View</button></form>
+  </div>
+  {% empty %}
+  <p><span class="badge ok">Nothing needs attention right now.</span></p>
+  {% endfor %}
+</div>
+
+<div class="card section-gap register-wrap" id="churches">
+  <table class="register">
+    <thead><tr><th>Church</th><th>Pastor</th><th>People</th><th>First-timers</th><th>Senior cells</th><th>Cells</th><th>Cell reports</th><th>Income (FCFA)</th><th></th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.church.name }}</strong>{% if r.church.city %}<div class="muted">{{ r.church.city }}</div>{% endif %}</td>
+        <td>{{ r.pastors }}</td><td>{{ r.people }}</td><td>{{ r.first }}</td><td>{{ r.seniors }}</td><td>{{ r.cells }}</td>
+        <td>{{ r.reports }}</td><td>{{ r.income|floatformat:"0g" }}</td>
+        <td><form method="post" action="{% url 'zone_view_church' r.church.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">View</button></form></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="muted">No churches under this {{ node.get_level_display|lower }} yet.</td></tr>
+      {% endfor %}
+      {% if rows %}
+      <tr class="total-row"><td colspan="2"><strong>Total</strong></td><td><strong>{{ totals.people }}</strong></td><td><strong>{{ totals.first }}</strong></td><td><strong>{{ totals.seniors }}</strong></td><td><strong>{{ totals.cells }}</strong></td><td><strong>{{ totals.reports }}</strong></td><td><strong>{{ totals.income|floatformat:"0g" }}</strong></td><td></td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

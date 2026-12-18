@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Cell leaders · {{ brand.name }}{% endblock %}
+{% block page_title %}Cell leaders{% endblock %}
+{% block content %}
+{% include "structure/_tabs.html" with active=active %}
+<div class="page-header page-header-row">
+  <div><h1>Cell leaders</h1><p class="muted">Everyone who leads a senior cell, a cell, a Bible class or a department.</p></div>
+  <a class="btn btn-primary" href="{% url 'structure:assign' 'cells' %}">{% icon "edit" %} Assign leaders</a>
+</div>
+{% if cells_without_leader %}
+<div class="notice">{{ cells_without_leader }} cell{{ cells_without_leader|pluralize }} still without a leader. <a href="{% url 'structure:assign' 'cells' %}">Assign now</a></div>
+{% endif %}
+{% if people %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Name</th><th class="hide-sm">Phone</th><th>Leads</th><th>Login</th></tr></thead>
+  <tbody>
+  {% for p in people %}
+  <tr>
+    <td><a href="{{ p.get_absolute_url }}"><strong>{{ p.full_name }}</strong></a></td>
+    <td class="hide-sm">{{ p.phone|default:"—" }}</td>
+    <td class="role-list">
+      {% for x in p.led_senior_cells.all %}<span class="badge">Senior cell · {{ x.name }}</span> {% endfor %}
+      {% for x in p.led_cells.all %}<span class="badge">Cell · {{ x.name }}</span> {% endfor %}
+      {% for x in p.taught_cells.all %}<span class="badge">Bible class · {{ x.name }}</span> {% endfor %}
+      {% for x in p.led_departments.all %}<span class="badge">Department · {{ x.name }}</span> {% endfor %}
+    </td>
+    <td>{% if p.user_id %}Yes{% else %}No{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="card empty"><h3>No leaders appointed yet</h3><a class="btn btn-primary" href="{% url 'structure:assign' 'cells' %}">Assign leaders</a></div>
+{% endif %}
+{% endblock %}

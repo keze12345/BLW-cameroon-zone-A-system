@@ -16,6 +16,7 @@
       {% csrf_token %}
       <button class="btn btn-ghost" type="submit">{% icon "archive" %} {% if department.is_active %}Archive{% else %}Restore{% endif %}</button>
     </form>
+    <a class="btn btn-ghost" href="{% url 'confirm_delete' 'department' department.pk %}">Delete</a>
   </div>
 </div>
 

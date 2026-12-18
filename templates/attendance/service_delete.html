@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Delete service · {{ brand.name }}{% endblock %}
+{% block page_title %}Services{% endblock %}
+{% block content %}
+{% include "attendance/_tabs.html" with active="services" %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <h1>Delete {{ service }}?</h1>
+  <p>{% if present %}This also erases <strong>{{ present }}</strong> attendance record{{ present|pluralize }}. {% endif %}This cannot be undone. To stop check-in without losing anything, close the service instead.</p>
+  <label><input type="checkbox" name="confirm"> Yes, delete this service permanently</label>
+  <div class="actions section-gap">
+    <button class="btn btn-danger" type="submit">Delete permanently</button>
+    <a class="btn btn-ghost" href="{% url 'attendance:services' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

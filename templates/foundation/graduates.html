@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% block title %}Graduates · Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+{% include "foundation/_nav.html" %}
+<div class="page-header"><h1>Graduates</h1>
+  <p class="muted">After graduation, check that each graduate is settled: in a cell, serving, baptised and attending.</p></div>
+{% include "foundation/_picker.html" %}
+{% if batch %}
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Graduates</div><div class="kpi-value">{{ stat.total }}</div></div>
+  <div class="kpi"><div class="kpi-label">Assessed</div><div class="kpi-value">{{ stat.assessed }}</div></div>
+  <div class="kpi"><div class="kpi-label">Not yet assessed</div><div class="kpi-value">{{ stat.pending }}</div></div>
+  <div class="kpi"><div class="kpi-label">In a cell</div><div class="kpi-value">{{ stat.in_cell }}</div></div>
+  <div class="kpi"><div class="kpi-label">In a department</div><div class="kpi-value">{{ stat.in_dept }}</div></div>
+  <div class="kpi"><div class="kpi-label">Baptised</div><div class="kpi-value">{{ stat.baptised }}</div></div>
+</div>
+<div class="chips">
+  <a class="chip {% if not show %}is-active{% endif %}" href="?batch={{ batch.pk }}">All <span>{{ stat.total }}</span></a>
+  <a class="chip {% if show == 'pending' %}is-active{% endif %}" href="?batch={{ batch.pk }}&show=pending">Not yet assessed <span>{{ stat.pending }}</span></a>
+</div>
+<form method="post" class="card">
+  {% csrf_token %}<input type="hidden" name="batch" value="{{ batch.pk }}">
+  <div class="register-wrap"><table class="register">
+    <tr><th>Graduate</th><th>Graduated</th><th>Cell</th><th>Department</th><th>Baptised</th><th>Attendance since</th><th>Assessed on</th><th>Assessment note</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><strong>{{ r.e.person.full_name }}</strong></td>
+      <td>{{ r.e.graduated_on|date:"j M Y"|default:"—" }}</td>
+      <td>{% if r.cell %}✓ {{ r.cell }}{% else %}<span class="muted">✗ No cell</span>{% endif %}</td>
+      <td>{% if r.depts %}✓ {{ r.depts|join:", " }}{% else %}<span class="muted">✗ None</span>{% endif %}</td>
+      <td>{% if r.baptised %}✓ Yes{% else %}<span class="muted">✗ Not yet</span>{% endif %}</td>
+      <td>{% if r.held is None %}<span class="muted">—</span>{% else %}{{ r.attended }} of {{ r.held }}{% endif %}</td>
+      <td><input type="date" name="date_{{ r.e.pk }}" value="{{ r.e.assessed_on|date:'Y-m-d' }}"></td>
+      <td><input type="text" name="note_{{ r.e.pk }}" value="{{ r.e.assessment_note }}" maxlength="255" size="30"></td>
+      <td><a href="{% url 'foundation:certificate' r.e.pk %}" target="_blank">Certificate</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="9" class="muted">{% if show == "pending" %}Everyone has been assessed.{% else %}Nobody has graduated in this batch yet.{% endif %}</td></tr>{% endfor %}
+  </table></div>
+  {% if rows %}<button class="btn btn-primary section-gap" type="submit">Save assessments</button>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

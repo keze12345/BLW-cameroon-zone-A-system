@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% block title %}Assign teachers · Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+{% include "foundation/_nav.html" %}
+<div class="page-header"><h1>Assign teachers to classes</h1>
+  <p class="muted">A class can have several teachers. Only people added under Teachers can be chosen.</p></div>
+{% include "foundation/_picker.html" %}
+
+{% if batch %}
+{% if not teachers %}<div class="notice">No teachers yet. <a href="{% url 'foundation:teachers' %}?batch={{ batch.pk }}">Add teachers first</a>.</div>{% endif %}
+{% if not rows %}<div class="notice">This batch has no classes. <a href="{% url 'foundation:classes' %}?batch={{ batch.pk }}">Add classes first</a>.</div>{% endif %}
+{% if rows and teachers %}
+<form method="post">
+  {% csrf_token %}<input type="hidden" name="batch" value="{{ batch.pk }}">
+  {% for item in rows %}
+  <div class="card section-gap">
+    <h2 class="card-title">{{ item.g.name }} <span class="muted">({{ item.n }} students)</span></h2>
+    <input type="hidden" name="present_{{ item.g.pk }}" value="1">
+    <div class="check-list">
+      {% for t in teachers %}
+      <label class="check"><input type="checkbox" name="t_{{ item.g.pk }}" value="{{ t.pk }}" {% if t.pk in item.tids %}checked{% endif %}> {{ t.full_name }}</label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <button class="btn btn-primary section-gap" type="submit">Save class teachers</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

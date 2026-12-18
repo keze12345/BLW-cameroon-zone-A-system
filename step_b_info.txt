@@ -1,0 +1,176 @@
+------ finance/services.py (top 70 lines) ------
+"""All changes to money go through here, so every one is audited."""
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction as db
+from django.utils import timezone
+
+from .access import can_approve, can_use_finance, is_pastor
+from .models import AuditLog, Period, Transaction, period_is_closed
+
+
+def _snap(t):
+    return {"date": str(t.date), "category": t.category.name, "amount": t.amount,
+            "method": t.method, "reference": t.reference, "person": t.person_id,
+            "note": t.note, "purpose": t.purpose, "status": t.status,
+            "arm": t.arm_id, "cell": t.cell_id}
+
+
+def _log(user, action, obj, before=None, after=None):
+    AuditLog.objects.create(church_id=obj.church_id, user=user, action=action,
+                            model=type(obj).__name__, object_id=obj.pk,
+                            before=before or {}, after=after or {})
+
+
+@db.atomic
+def record(user, **fields):
+    if not can_use_finance(user):
+        raise PermissionDenied
+    t = Transaction(church=user.church, recorded_by=user, **fields)
+    t.full_clean()
+    t.save()
+    _log(user, "create", t, after=_snap(t))
+    return t
+
+
+@db.atomic
+def edit(user, t, **changes):
+    if not can_use_finance(user) or t.church_id != user.church_id:
+        raise PermissionDenied
+    if t.status != Transaction.Status.DRAFT:
+        raise ValidationError("Only entries awaiting approval can be edited. Void and re-enter instead.")
+    if period_is_closed(t.church_id, t.date):
+        raise ValidationError("That month is closed. Record a correction in the current month.")
+    before = _snap(t)
+    for k, v in changes.items():
+        setattr(t, k, v)
+    t.full_clean()
+    t.save()
+    _log(user, "edit", t, before, _snap(t))
+    return t
+
+
+@db.atomic
+def approve(user, t):
+    if not can_approve(user) or t.church_id != user.church_id:
+        raise PermissionDenied
+    if t.recorded_by_id == user.pk:
+        raise ValidationError("You cannot approve an entry you recorded yourself.")
+    if t.status != Transaction.Status.DRAFT:
+        raise ValidationError("Only entries awaiting approval can be approved.")
+    before = _snap(t)
+    t.status, t.approved_by, t.approved_at = Transaction.Status.APPROVED, user, timezone.now()
+    t.save(update_fields=["status", "approved_by", "approved_at"])
+    _log(user, "approve", t, before, _snap(t))
+    return t
+
+
+@db.atomic
+def void(user, t, reason):
+    if not is_pastor(user) or t.church_id != user.church_id:
+        raise PermissionDenied
+    reason = (reason or "").strip()
+------ Transaction model ------
+53:class Transaction(models.Model):
+54-    class Status(models.TextChoices):
+55-        DRAFT = "draft", "Awaiting approval"
+56-        APPROVED = "approved", "Approved"
+57-        VOIDED = "voided", "Voided"
+58-
+59-    class Method(models.TextChoices):
+60-        CASH = "cash", "Cash"
+61-        MTN = "mtn_momo", "MTN MoMo"
+62-        ORANGE = "orange_money", "Orange Money"
+63-        BANK = "bank", "Bank"
+64-
+65-    church = models.ForeignKey("core.Church", on_delete=models.PROTECT, related_name="transactions")
+66-    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="transactions")
+67-    amount = models.PositiveBigIntegerField("Amount (FCFA)", validators=[MinValueValidator(1)])
+68-    date = models.DateField(default=timezone.localdate)
+69-    method = models.CharField(max_length=20, choices=Method.choices, default=Method.CASH)
+70-    reference = models.CharField("Receipt / MoMo reference", max_length=60, blank=True)
+71-    service = models.ForeignKey("attendance.Service", null=True, blank=True,
+72-                                on_delete=models.SET_NULL, related_name="+")
+73-    person = models.ForeignKey("people.Person", null=True, blank=True,
+74-                               on_delete=models.PROTECT, related_name="finance_entries",
+75-                               verbose_name="Given by (optional)")
+76-    purpose = models.CharField(max_length=120, blank=True, help_text="Required for special seeds, e.g. Church building, Crusade.")
+77-    note = models.CharField(max_length=255, blank=True)
+78-    count_sheet = models.ForeignKey("finance.CountSheet", null=True, blank=True, editable=False,
+79-                                    on_delete=models.PROTECT, related_name="transactions")
+80-    receipt = models.ImageField(upload_to="receipts/%Y/%m/", blank=True)
+81-    arm = models.ForeignKey("partnership.Arm", null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+82-                            verbose_name="Partnership arm")
+83-    cell = models.ForeignKey("structure.Cell", null=True, blank=True, on_delete=models.PROTECT,
+84-                             related_name="finance_entries", verbose_name="Came through cell")
+85-    cell_report = models.ForeignKey("cellreports.CellReport", null=True, blank=True, editable=False,
+86-                                    on_delete=models.SET_NULL, related_name="finance_entries")
+87-    partnership = models.ForeignKey("partnership.Partnership", null=True, blank=True, editable=False,
+88-                                    on_delete=models.SET_NULL, related_name="+")
+89-
+90-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+91-    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, editable=False,
+92-                                    on_delete=models.SET_NULL, related_name="+")
+93-    created_at = models.DateTimeField(auto_now_add=True)
+94-    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, editable=False,
+95-                                    on_delete=models.SET_NULL, related_name="+")
+96-    approved_at = models.DateTimeField(null=True, blank=True)
+97-    voided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, editable=False,
+98-                                  on_delete=models.SET_NULL, related_name="+")
+99-    voided_at = models.DateTimeField(null=True, blank=True)
+100-    void_reason = models.CharField(max_length=255, blank=True)
+101-
+------ AuditLog model ------
+147:class AuditLog(models.Model):
+148-    church = models.ForeignKey("core.Church", on_delete=models.PROTECT, related_name="finance_audit")
+149-    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+150-    action = models.CharField(max_length=30)
+151-    model = models.CharField(max_length=40)
+152-    object_id = models.PositiveBigIntegerField()
+153-    before = models.JSONField(default=dict, blank=True)
+154-    after = models.JSONField(default=dict, blank=True)
+155-    at = models.DateTimeField(auto_now_add=True)
+156-
+157-    class Meta:
+158-        ordering = ["-at", "-id"]
+159-
+160-
+161-class FinanceSetup(models.Model):
+162-    """Which department is the church's finance department."""
+163-    church = models.OneToOneField("core.Church", on_delete=models.CASCADE, related_name="finance_setup")
+164-    department = models.ForeignKey("structure.Department", on_delete=models.PROTECT, related_name="+")
+165-
+------ cellreports/views.py approve / undo ------
+        return redirect("cellreports:edit", pk=report.pk)
+
+
+class ApproveView(ReportAccessMixin, View):
+    def post(self, request, pk):
+        report = get_object_or_404(
+            CellReport.objects.select_related("cell__leader", "cell__senior_cell__leader"),
+            pk=pk, church=self.access.church)
+        if not self.access.can_view(report):
+            raise Http404
+        if not can_approve(request.user, report):
+            raise PermissionDenied
+        action = request.POST.get("action")
+        label = f"{report.cell.name}, {report.date:%d %b %Y}"
+        if action == "approve" and report.status == Status.SUBMITTED:
+            report.status = Status.REVIEWED
+            report.reviewed_by = request.user
+            report.reviewed_at = timezone.now()
+            report.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+            messages.success(request, f"Approved: {label}.")
+        elif action == "undo" and report.status == Status.REVIEWED:
+            report.status = Status.SUBMITTED
+            report.reviewed_by = None
+            report.reviewed_at = None
+            report.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+            messages.success(request, f"Approval withdrawn: {label}. The cell leader can edit it again.")
+        else:
+            messages.warning(request, "Nothing to change.")
+        return back_to(request, report.get_absolute_url())
+
+
+class RemarkView(ReportAccessMixin, View):
+    def post(self, request, pk):
+        if not self.access.is_admin:

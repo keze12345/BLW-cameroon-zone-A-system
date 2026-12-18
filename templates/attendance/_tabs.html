@@ -1,0 +1,10 @@
+{% load attendance_tags %}
+{% if user|can_manage_services %}
+<nav class="tabs" aria-label="Attendance sections">
+  <a class="tab {% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'attendance:home' %}">Dashboard</a>
+  <a class="tab {% if active == 'services' %}is-active{% endif %}" href="{% url 'attendance:services' %}">Services</a>
+  <a class="tab {% if active == 'ushers' %}is-active{% endif %}" href="{% url 'attendance:ushers' %}">Ushers</a>
+  <a class="tab {% if active == 'roster' %}is-active{% endif %}" href="{% url 'attendance:roster' %}">Usher roster</a>
+  <a class="tab {% if active == 'desk' %}is-active{% endif %}" href="{% url 'attendance:desk' %}">Check-in desk</a>
+</nav>
+{% endif %}

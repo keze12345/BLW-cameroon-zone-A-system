@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% block title %}From cells · Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+{% include "finance/_tabs.html" %}
+<div class="page-header"><h1>Money from cells</h1>
+  <p class="muted">Everything that came through the cells in the month, by senior cell and cell. <strong>Approved</strong> money has been confirmed by Finance. <strong>Awaiting</strong> money is still waiting for Finance to approve it.</p></div>
+
+<form method="get" class="card section-gap">
+  <div class="actions">
+    <input type="month" name="month" value="{{ month }}" aria-label="Month">
+    <button class="btn btn-ghost" type="submit">Show</button>
+  </div>
+</form>
+
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr>
+      <th>Senior cell</th><th>Cell</th>
+      {% for c in cols %}<th>{{ c }}</th>{% endfor %}
+      <th>Local partnership</th><th>Ministry partnership</th><th>Approved</th><th>Awaiting</th>
+    </tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.senior }}</td><td><strong>{{ r.cell }}</strong></td>
+      {% for a in r.amounts %}<td>{{ a|floatformat:"0g" }}</td>{% endfor %}
+      <td>{{ r.local|floatformat:"0g" }}</td><td>{{ r.ministry|floatformat:"0g" }}</td>
+      <td>{{ r.approved|floatformat:"0g" }}</td><td>{{ r.pending|floatformat:"0g" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="{{ cols|length|add:6 }}" class="muted">No money came through cells in this month.</td></tr>
+    {% endfor %}
+    {% if rows %}
+    <tr>
+      <td colspan="2"><strong>Total (FCFA)</strong></td>
+      {% for a in totals.amounts %}<td><strong>{{ a|floatformat:"0g" }}</strong></td>{% endfor %}
+      <td><strong>{{ totals.local|floatformat:"0g" }}</strong></td><td><strong>{{ totals.ministry|floatformat:"0g" }}</strong></td>
+      <td><strong>{{ totals.approved|floatformat:"0g" }}</strong></td><td><strong>{{ totals.pending|floatformat:"0g" }}</strong></td>
+    </tr>
+    {% endif %}
+  </table>
+</div>
+{% endblock %}

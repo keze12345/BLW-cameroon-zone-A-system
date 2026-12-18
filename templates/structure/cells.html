@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Cells · {{ brand.name }}{% endblock %}
+{% block page_title %}Cells{% endblock %}
+{% block content %}
+{% include "structure/_tabs.html" with active=active %}
+<div class="page-header page-header-row">
+  <div><h1>Cells</h1><p class="muted">{{ cells|length }} shown</p></div>
+  <a class="btn btn-primary" href="{% url 'structure:cell_add' %}">{% icon "plus" %} New cell</a>
+</div>
+<div class="chips">
+  {% for chip in chips %}
+  <a class="chip {% if chip.value == flt %}is-active{% endif %}" href="?filter={{ chip.value }}">{{ chip.label }} <span>{{ chip.count }}</span></a>
+  {% endfor %}
+</div>
+{% if cells %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Cell</th><th>Senior cell</th><th>Leader</th><th class="hide-sm">Bible teacher</th><th>Members</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for c in cells %}
+  <tr>
+    <td><a href="{{ c.get_absolute_url }}"><strong>{{ c.name }}</strong></a></td>
+    <td>{{ c.senior_cell.name|default:"—" }}</td>
+    <td>{% if c.leader %}{{ c.leader.full_name }}{% else %}<a href="{% url 'structure:assign' 'cells' %}">Not appointed yet</a>{% endif %}</td>
+    <td class="hide-sm">{{ c.bible_teacher.full_name|default:"—" }}</td>
+    <td>{{ c.member_count }}</td>
+    <td><div class="row-actions">
+      <a class="btn btn-ghost btn-sm" href="{% url 'structure:cell_edit' c.pk %}">{% icon "edit" %} Edit</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'cell' c.pk %}">Delete</a>
+    </div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="card empty"><h3>No cells match</h3><a class="btn btn-ghost" href="?">Show all cells</a></div>
+{% endif %}
+{% endblock %}

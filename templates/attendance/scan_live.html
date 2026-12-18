@@ -1,0 +1,93 @@
+{% extends "layouts/app.html" %}
+{% block title %}Scanner · {{ brand.name }}{% endblock %}
+{% block page_title %}Scanner{% endblock %}
+{% block content %}
+{% include "attendance/_tabs.html" with active="desk" %}
+<div class="page-header page-header-row">
+  <div><h1><span id="count">{{ count }}</span> present</h1>
+    <p class="muted">{{ service|default:"No service is open." }}</p></div>
+  <a class="btn btn-ghost" href="{% url 'attendance:desk' %}">Search by name</a>
+</div>
+
+{% if service %}
+<form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+
+<div id="result" class="card section-gap" role="status" aria-live="polite" style="text-align:center;padding:1.2rem;font-size:1.3rem">Ready to scan.</div>
+
+<div class="card section-gap">
+  <h2 class="card-title">Barcode scanner (USB or Bluetooth)</h2>
+  <p class="muted">Click here, then scan. Most scanners type the code and press Enter.</p>
+  <input id="code" type="text" autocomplete="off" autofocus placeholder="Scan here" style="width:100%">
+</div>
+
+<div class="card section-gap">
+  <h2 class="card-title">Phone camera</h2>
+  <p id="cam-note" class="muted">Camera needs a secure (https) page.</p>
+  <button id="cam-btn" class="btn btn-primary" type="button">Start camera</button>
+  <div id="reader" style="max-width:420px;margin-top:1rem"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  var url = "{% url 'attendance:scan_mark' %}";
+  var csrf = document.querySelector("#csrf-holder input[name=csrfmiddlewaretoken]").value;
+  var box = document.getElementById("result"), input = document.getElementById("code");
+  var last = {code: "", at: 0};
+  var colours = {marked: "#d8f3dc", already: "#fff3cd", unknown: "#f8d7da", closed: "#f8d7da",
+                 denied: "#f8d7da", login: "#f8d7da", error: "#f8d7da"};
+
+  function beep(ok) {
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator();
+      o.frequency.value = ok ? 880 : 220; o.connect(ctx.destination); o.start();
+      setTimeout(function () { o.stop(); ctx.close(); }, ok ? 120 : 350);
+    } catch (e) {}
+  }
+  function show(d) {
+    var text = d.message || "";
+    if (d.status === "marked") text = "Welcome, " + d.name;
+    if (d.status === "already") text = d.name + " was already checked in at " + d.time;
+    box.textContent = text;
+    box.style.background = colours[d.status] || "#f8d7da";
+    if (d.count !== undefined) document.getElementById("count").textContent = d.count;
+    beep(d.status === "marked");
+  }
+  function send(code) {
+    code = (code || "").trim();
+    if (!code) return;
+    var now = Date.now();
+    if (code === last.code && now - last.at < 3000) return;
+    last = {code: code, at: now};
+    var body = new URLSearchParams({code: code});
+    fetch(url, {method: "POST", headers: {"X-CSRFToken": csrf}, body: body, credentials: "same-origin"})
+      .then(function (r) { return r.json(); })
+      .then(show)
+      .catch(function () { show({status: "error", message: "Could not reach the server. Try again."}); });
+  }
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); send(input.value); input.value = ""; }
+  });
+
+  var btn = document.getElementById("cam-btn"), note = document.getElementById("cam-note"), scanner = null;
+  if (!window.isSecureContext) {
+    note.textContent = "The camera is blocked on this page because it is not https. Use a hardware scanner, or open the site over https.";
+    btn.disabled = true;
+  } else {
+    note.textContent = "Point the camera at a member's QR code.";
+  }
+  btn.addEventListener("click", function () {
+    if (scanner) { scanner.stop().then(function () { scanner = null; btn.textContent = "Start camera"; }); return; }
+    scanner = new Html5Qrcode("reader");
+    scanner.start({facingMode: "environment"}, {fps: 10, qrbox: 250},
+      function (text) { send(text); }, function () {})
+      .then(function () { btn.textContent = "Stop camera"; })
+      .catch(function (err) { scanner = null; note.textContent = "Camera could not start: " + err; });
+  });
+})();
+</script>
+{% else %}
+<div class="notice">No service is open. Ask the head of ushering to open one.</div>
+{% endif %}
+{% endblock %}

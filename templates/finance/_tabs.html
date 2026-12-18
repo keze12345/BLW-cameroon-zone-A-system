@@ -1,0 +1,10 @@
+{% with u=request.resolver_match.url_name %}
+<nav class="tabs" aria-label="Finance">
+  <a class="tab {% if u == 'list' or u == 'add' or u == 'edit' %}is-active{% endif %}" href="{% url 'finance:list' %}">Entries</a>
+  <a class="tab {% if u == 'counts' or u == 'count_new' or u == 'count_edit' %}is-active{% endif %}" href="{% url 'finance:counts' %}">Count sheets</a>
+  <a class="tab {% if u == 'summary' %}is-active{% endif %}" href="{% url 'finance:summary' %}">Monthly summary</a>
+  <a class="tab {% if u == 'categories' %}is-active{% endif %}" href="{% url 'finance:categories' %}">Categories</a>
+  <a class="tab {% if u == 'from_cells' %}is-active{% endif %}" href="{% url 'finance:from_cells' %}">From cells</a>
+  {% if request.user.is_superuser or request.user.role == "pastor" %}<a class="tab {% if u == 'setup' %}is-active{% endif %}" href="{% url 'finance:setup' %}">Setup</a>{% endif %}
+</nav>
+{% endwith %}

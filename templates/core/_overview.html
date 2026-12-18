@@ -1,0 +1,35 @@
+{% load ui %}
+<div class="ov-grid">
+  <a class="ov-card t-red" href="{% url 'people:list' %}">
+    <div>
+      <div class="ov-label">Total people</div>
+      <div class="ov-value">{{ stats.0.value }}</div>
+      <div class="ov-sub">{{ stats.0.hint }}</div>
+    </div>
+    <div class="ov-icon">{% icon "users" %}</div>
+  </a>
+  <a class="ov-card t-gold" href="{% url 'attendance:home' %}">
+    <div>
+      <div class="ov-label">Last service</div>
+      <div class="ov-value">{% if dash.att %}{{ dash.att.last.count }}{% else %}—{% endif %}</div>
+      <div class="ov-sub">{% if dash.att %}{{ dash.att.last.date|date:"D j M" }}{% if dash.att.delta is not None %} · {% if dash.att.delta > 0 %}+{% endif %}{{ dash.att.delta }} vs average{% endif %}{% else %}No attendance yet{% endif %}</div>
+    </div>
+    <div class="ov-icon">{% icon "check" %}</div>
+  </a>
+  <a class="ov-card t-maroon" href="{% url 'followup:list' %}">
+    <div>
+      <div class="ov-label">Open follow-ups</div>
+      <div class="ov-value">{{ dash.followup_open }}</div>
+      <div class="ov-sub">{{ dash.followup_todo }} not yet contacted</div>
+    </div>
+    <div class="ov-icon">{% icon "user-plus" %}</div>
+  </a>
+  <a class="ov-card t-amber" href="{% url 'cellreports:list' %}">
+    <div>
+      <div class="ov-label">Souls saved this month</div>
+      <div class="ov-value">{{ dash.saved_month }}</div>
+      <div class="ov-sub">{{ dash.baptised_month }} baptised this month</div>
+    </div>
+    <div class="ov-icon">{% icon "gift" %}</div>
+  </a>
+</div>

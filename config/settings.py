@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.middleware.ViewAsChurchMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -171,3 +172,6 @@ MEMBER_ID_PREFIX = "CEB"
 
 # Follow-up: a member is flagged after missing this many services in a row
 FOLLOWUP_ABSENT_AFTER = 2
+
+# TEMPORARY: remove after testing the camera scanner through the tunnel
+CSRF_TRUSTED_ORIGINS = ["https://*.trycloudflare.com"]

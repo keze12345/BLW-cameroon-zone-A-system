@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static ui %}
 {% block body %}
 <div class="app">
   {% include "partials/_sidebar.html" %}
@@ -9,6 +10,7 @@
               aria-controls="sidebar" aria-expanded="false" aria-label="Toggle menu">&#9776;</button>
       <div class="topbar-title">{% block page_title %}{% endblock %}</div>
       <div class="topbar-user">
+        {% if is_church_staff %}<a class="btn btn-primary btn-sm header-action" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>{% endif %}
         <span class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
         <div class="topbar-user-meta">
           <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
@@ -21,6 +23,10 @@
       </div>
     </header>
     <main class="content">
+      {% if viewing_church %}
+      <div class="notice">Viewing <strong>{{ viewing_church.name }}</strong> read-only. Nothing you do here can change its records.
+        <form method="post" action="{% url 'zone_exit' %}" style="display:inline">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Back to the zone</button></form></div>
+      {% endif %}
       {% include "partials/_messages.html" %}
       {% block content %}{% endblock %}
     </main>

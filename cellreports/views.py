@@ -1,7 +1,7 @@
 from django.http import Http404
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -147,9 +147,25 @@ class ApproveView(ReportAccessMixin, View):
             report.status = Status.REVIEWED
             report.reviewed_by = request.user
             report.reviewed_at = timezone.now()
-            report.save(update_fields=["status", "reviewed_by", "reviewed_at"])
-            messages.success(request, f"Approved: {label}.")
+            from django.db import transaction as db_transaction
+            from finance import services as finance_services
+            with db_transaction.atomic():
+                report.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+                made = finance_services.post_cell_report(report, request.user)
+            msg = f"Approved: {label}."
+            if made:
+                msg += f" {len(made)} entries were sent to Finance for approval."
+            messages.success(request, msg)
         elif action == "undo" and report.status == Status.REVIEWED:
+            from django.core.exceptions import ValidationError
+            from django.db import transaction as db_transaction
+            from finance import services as finance_services
+            try:
+                with db_transaction.atomic():
+                    finance_services.withdraw_cell_report(report, request.user)
+            except ValidationError as e:
+                messages.error(request, " ".join(e.messages))
+                return back_to(request, report.get_absolute_url())
             report.status = Status.SUBMITTED
             report.reviewed_by = None
             report.reviewed_at = None

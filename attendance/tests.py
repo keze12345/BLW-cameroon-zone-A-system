@@ -63,3 +63,44 @@ class AttendanceTests(TestCase):
         context = self.client.get("/attendance/").context
         self.assertEqual(context["present"], 1)
         self.assertEqual(context["cell_rows"][0]["present"], 1)
+
+
+class ScanApiTests(TestCase):
+    setUp = AttendanceTests.setUp
+    login = AttendanceTests.login
+
+    def mark(self, code):
+        return self.client.post("/attendance/scan/mark/", {"code": code})
+
+    def test_bare_token_and_full_link_both_work_and_duplicates_are_flagged(self):
+        self.login("usher")
+        r = self.mark(self.badge.token)
+        self.assertEqual(r.json()["status"], "marked")
+        self.assertEqual(r.json()["count"], 1)
+        r = self.mark(f"https://church.example/attendance/scan/{self.badge.token}/")
+        self.assertEqual(r.json()["status"], "already")
+        self.assertEqual(Attendance.objects.count(), 1)
+
+    def test_unknown_code_and_other_church_badge(self):
+        self.login("usher")
+        self.assertEqual(self.mark("not-a-real-code-1234").json()["status"], "unknown")
+        other = Church.objects.create(name="Church B")
+        theirs = Badge.objects.create(person=make_person(other))
+        self.assertEqual(self.mark(theirs.token).json()["status"], "unknown")
+        self.assertEqual(Attendance.objects.count(), 0)
+
+    def test_closed_service_and_permissions(self):
+        self.service.is_open = False
+        self.service.save()
+        self.login("usher")
+        self.assertEqual(self.mark(self.badge.token).json()["status"], "closed")
+        self.service.is_open = True
+        self.service.save()
+        self.login("plain")
+        self.assertEqual(self.mark(self.badge.token).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.mark(self.badge.token).status_code, 401)
+
+    def test_scan_page_loads_for_usher(self):
+        self.login("usher")
+        self.assertEqual(self.client.get("/attendance/scan/").status_code, 200)

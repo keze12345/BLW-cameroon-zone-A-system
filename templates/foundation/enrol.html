@@ -1,0 +1,69 @@
+{% extends "layouts/app.html" %}
+{% block title %}Enrol students · Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+{% include "foundation/_nav.html" %}
+<div class="page-header"><h1>Enrol students</h1>
+  <p class="muted">Choose a class, tick the members to enrol into it, and save.</p></div>
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Enrolled</div><div class="kpi-value">{{ enrolled|length }}</div></div>
+  <div class="kpi"><div class="kpi-label">Members available</div><div class="kpi-value">{{ candidate_count|default:0 }}</div></div>
+  <div class="kpi"><div class="kpi-label">Classes</div><div class="kpi-value">{{ batch.groups.count }}</div></div>
+</div>
+{% include "foundation/_picker.html" %}
+
+{% if batch %}
+{% if not has_groups %}
+<div class="notice">This batch has no classes yet. <a href="{% url 'foundation:classes' %}?batch={{ batch.pk }}">Add a class first</a>.</div>
+{% else %}
+<form method="post" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="batch" value="{{ batch.pk }}">
+  <h2 class="card-title">Enrol members <span class="muted">({{ candidate_count }} available)</span></h2>
+  {{ form.group.errors }}{{ form.people.errors }}
+  <label>Class {{ form.group }}</label>
+  <label style="margin-left:16px">How they came
+    <select name="source">
+      <option value="">Not recorded</option>
+      <option value="altar_call">Altar call</option>
+      <option value="first_timer">First-timer form</option>
+      <option value="cell">Cell referral</option>
+      <option value="other">Other</option>
+    </select>
+  </label>
+  <input type="search" id="enrol-filter" placeholder="Search members" aria-label="Search members" style="margin:12px 0;max-width:360px">
+  <div class="check-list" id="enrol-list">{{ form.people }}</div>
+  <button class="btn btn-primary section-gap" type="submit" name="action" value="enrol">Enrol selected</button>
+</form>
+<script>
+(function () {
+  var box = document.getElementById("enrol-filter"), list = document.getElementById("enrol-list");
+  if (!box || !list) return;
+  box.addEventListener("input", function () {
+    var q = box.value.toLowerCase();
+    list.querySelectorAll("li, label").forEach(function (el) {
+      if (el.tagName === "LI" || !el.closest("li")) el.style.display = el.textContent.toLowerCase().indexOf(q) === -1 ? "none" : "";
+    });
+  });
+})();
+</script>
+{% endif %}
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Enrolled in {{ batch.name }} <span class="muted">({{ enrolled|length }})</span></h2>
+  <table class="register">
+    <tr><th>Student</th><th>Class</th><th>How they came</th><th>Status</th><th></th></tr>
+    {% for e in enrolled %}
+    <tr>
+      <td>{{ e.person.full_name }}</td>
+      <td>{{ e.group.name|default:"Not in a class" }}</td>
+      <td>{{ e.get_source_display|default:"—" }}</td>
+      <td>{{ e.get_status_display }}</td>
+      <td><form method="post" onsubmit="return confirm('Remove this student from the batch? Their lesson marks in this batch are erased.')">
+        {% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="enrolment" value="{{ e.pk }}"><input type="hidden" name="batch" value="{{ batch.pk }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="muted">Nobody is enrolled yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

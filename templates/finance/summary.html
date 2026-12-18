@@ -2,7 +2,7 @@
 {% block title %}Monthly summary · Finance{% endblock %}
 {% block page_title %}Finance{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="{% url 'finance:list' %}?month={{ month }}">← Finance</a></p>
+{% include "finance/_tabs.html" %}
 <div class="page-header page-header-row">
   <div>
     <h1>{{ month_date|date:"F Y" }}</h1>
@@ -33,6 +33,27 @@
     <tr><td><strong>Total expenses</strong></td><td><strong>{{ expense|floatformat:"0g" }}</strong></td></tr>
   </table>
 </div>
+
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Partnership: local and ministry</h2>
+  <table class="register">
+    <tr><th>Type</th><th>Arm</th><th>FCFA</th></tr>
+    {% for kind_label, arm, amount in arm_rows %}<tr><td>{{ kind_label }}</td><td>{{ arm }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="muted">No partnership entries approved this month.</td></tr>{% endfor %}
+    <tr><td colspan="2"><strong>Local partnership total</strong></td><td><strong>{{ local_total|floatformat:"0g" }}</strong></td></tr>
+    <tr><td colspan="2"><strong>Ministry partnership total</strong></td><td><strong>{{ ministry_total|floatformat:"0g" }}</strong></td></tr>
+  </table>
+</div>
+
+{% if cell_rows %}
+<div class="card section-gap register-wrap">
+  <h2 class="card-title">Money that came through cells</h2>
+  <table class="register">
+    <tr><th>Senior cell</th><th>Cell</th><th>FCFA</th></tr>
+    {% for senior, cell, amount in cell_rows %}<tr><td>{{ senior }}</td><td>{{ cell }}</td><td>{{ amount|floatformat:"0g" }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
 
 {% if seeds %}
 <div class="card section-gap register-wrap">

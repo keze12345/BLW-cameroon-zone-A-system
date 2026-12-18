@@ -3,27 +3,20 @@
 {% block title %}Finance{% endblock %}
 {% block page_title %}Finance{% endblock %}
 {% block content %}
+{% include "finance/_tabs.html" %}
 <div class="page-header page-header-row">
-  <div>
-    <h1>Finance</h1>
-    <p class="muted">{{ month_date|date:"F Y" }}{% if closed %} · closed{% endif %}</p>
-  </div>
+  <div><h1>Finance</h1><p class="muted">{{ month_date|date:"F Y" }}{% if closed %} · closed{% endif %}</p></div>
   <div class="actions">
-    <a class="btn btn-ghost" href="{% url 'finance:counts' %}">Count sheets</a>
-    <a class="btn btn-ghost" href="{% url 'finance:summary' %}?month={{ month }}">Monthly summary</a>
     {% if is_pastor %}<a class="btn btn-ghost" href="{% url 'finance:audit' %}">Audit log</a>{% endif %}
     {% if not closed %}<a class="btn btn-primary" href="{% url 'finance:add' %}">{% icon "plus" %} Record entry</a>{% endif %}
   </div>
 </div>
 
-<div class="card section-gap register-wrap">
-  <table class="register">
-    <tr><td>Income (approved)</td><td>{{ income|floatformat:"0g" }} FCFA</td></tr>
-    <tr><td>Expenses (approved)</td><td>{{ expense|floatformat:"0g" }} FCFA</td></tr>
-    <tr><td><strong>Net</strong></td><td><strong>{{ net|floatformat:"0g" }} FCFA</strong></td></tr>
-  </table>
-  {% if pending %}<p class="muted">{{ pending }} entr{{ pending|pluralize:"y,ies" }} awaiting the pastor's approval
-    — <a href="?month={{ month }}&status=draft">show</a></p>{% endif %}
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Income (approved)</div><div class="kpi-value">{{ income|floatformat:"0g" }}</div><div class="kpi-note">FCFA</div></div>
+  <div class="kpi"><div class="kpi-label">Expenses (approved)</div><div class="kpi-value">{{ expense|floatformat:"0g" }}</div><div class="kpi-note">FCFA</div></div>
+  <div class="kpi"><div class="kpi-label">Net</div><div class="kpi-value">{{ net|floatformat:"0g" }}</div><div class="kpi-note">FCFA</div></div>
+  <div class="kpi"><div class="kpi-label">Awaiting approval</div><div class="kpi-value">{{ pending }}</div>{% if pending %}<div class="kpi-note"><a href="?month={{ month }}&status=draft">Show them</a></div>{% endif %}</div>
 </div>
 
 <form method="get" class="actions">
@@ -37,8 +30,13 @@
     <option value="">Any status</option>
     {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>
+  <select name="scope">
+    <option value="">Local and ministry</option>
+    <option value="local" {% if scope == "local" %}selected{% endif %}>Local partnership</option>
+    <option value="ministry" {% if scope == "ministry" %}selected{% endif %}>Ministry partnership</option>
+  </select>
   <button class="btn btn-ghost" type="submit">Filter</button>
-  <a class="btn btn-ghost" href="{% url 'finance:export' %}?month={{ month }}&kind={{ kind }}&status={{ status }}">Export CSV</a>
+  <a class="btn btn-ghost" href="{% url 'finance:export' %}?month={{ month }}&kind={{ kind }}&status={{ status }}&scope={{ scope }}">Export CSV</a>
 </form>
 
 <div class="card section-gap register-wrap">
@@ -47,7 +45,7 @@
     {% for t in rows %}
     <tr {% if t.status == "voided" %}class="muted"{% endif %}>
       <td>{{ t.date|date:"j M Y" }}</td>
-      <td>{{ t.category.name }}{% if t.purpose %}: {{ t.purpose }}{% endif %}{% if t.note %}<div class="muted">{{ t.note }}</div>{% endif %}</td>
+      <td>{{ t.category.name }}{% if t.purpose %}: {{ t.purpose }}{% endif %}{% if t.arm %}<div class="muted">{{ t.arm.name }} · {{ t.arm.get_kind_display }}</div>{% endif %}{% if t.cell %}<div class="muted">Through {{ t.cell.name }}</div>{% endif %}{% if t.note %}<div class="muted">{{ t.note }}</div>{% endif %}</td>
       <td>{% if t.person %}{{ t.person.full_name }}{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{{ t.get_method_display }}{% if t.reference %}<div class="muted">{{ t.reference }}</div>{% endif %}</td>
       <td>{% if t.category.kind == "income" %}+{% else %}−{% endif %}{{ t.amount|floatformat:"0g" }}</td>

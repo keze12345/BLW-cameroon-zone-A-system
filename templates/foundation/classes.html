@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% block title %}Classes · Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+{% include "foundation/_nav.html" %}
+<div class="page-header"><h1>Classes</h1>
+  <p class="muted">The groups of students in a batch. Add as many as you need.</p></div>
+{% include "foundation/_picker.html" %}
+
+{% if batch %}
+<form method="post" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="action" value="add"><input type="hidden" name="batch" value="{{ batch.pk }}">
+  <h2 class="card-title">Add a class</h2>
+  <input type="text" name="name" placeholder="e.g. Class A" maxlength="80" required>
+  <button class="btn btn-primary" type="submit">Add class</button>
+</form>
+
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <tr><th>Class</th><th>Teachers</th><th>Students</th><th>Rename</th><th></th></tr>
+    {% for g in groups %}
+    <tr>
+      <td><strong>{{ g.name }}</strong></td>
+      <td>{% for t in g.teachers.all %}<div>{{ t.full_name }}</div>{% empty %}<span class="muted">No teacher yet</span>{% endfor %}</td>
+      <td>{{ g.n }}</td>
+      <td><form method="post" class="row-actions">{% csrf_token %}
+        <input type="hidden" name="action" value="rename"><input type="hidden" name="group" value="{{ g.pk }}"><input type="hidden" name="batch" value="{{ batch.pk }}">
+        <input type="text" name="name" value="{{ g.name }}" maxlength="80" aria-label="New name for {{ g.name }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Save</button></form></td>
+      <td><form method="post" onsubmit="return confirm('Delete this class? Its students become unassigned.')">{% csrf_token %}
+        <input type="hidden" name="action" value="delete"><input type="hidden" name="group" value="{{ g.pk }}"><input type="hidden" name="batch" value="{{ batch.pk }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Delete</button></form></td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="muted">No classes in this batch yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

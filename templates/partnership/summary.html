@@ -27,6 +27,8 @@
 <div class="stats section-gap">
   <div class="stat"><div class="muted">Total {{ year }} (FCFA)</div><div class="kpi">{{ total|floatformat:"0g" }}</div></div>
   {% if this_month is not None %}<div class="stat"><div class="muted">This month (FCFA)</div><div class="kpi">{{ this_month|floatformat:"0g" }}</div></div>{% endif %}
+  <div class="stat"><div class="muted">Local partnership (FCFA)</div><div class="kpi">{{ local|floatformat:"0g" }}</div></div>
+  <div class="stat"><div class="muted">Ministry partnership (FCFA)</div><div class="kpi">{{ ministry|floatformat:"0g" }}</div></div>
   <div class="stat"><div class="muted">Members who gave</div><div class="kpi">{{ givers }}</div></div>
   {% if is_admin %}<div class="stat"><div class="muted">Outside cells and departments</div><div class="kpi">{{ outside|floatformat:"0g" }}</div></div>{% endif %}
 </div>

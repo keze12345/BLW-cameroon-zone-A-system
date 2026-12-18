@@ -1,0 +1,49 @@
+{% load ui foundation_tags partnership_tags finance_tags attendance_tags cellreport_tags followup_tags %}
+<section class="card section-gap">
+  <h2 class="card-title">Quick actions</h2>
+  <div class="qa-grid">
+    {% if is_church_staff %}
+    <a class="qa-tile tone-blue" href="{% url 'people:first_timer' %}">{% icon "user-plus" %}<span>Add first-timer</span></a>
+    <a class="qa-tile tone-green" href="{% url 'people:list' %}">{% icon "users" %}<span>People</span></a>
+    <a class="qa-tile tone-purple" href="{% url 'import_people' %}">{% icon "archive" %}<span>Import members</span></a>
+    {% endif %}
+    {% if user|is_leader %}
+    <a class="qa-tile tone-teal" href="{% url 'leaders:members' %}">{% icon "user" %}<span>My members</span></a>
+    {% endif %}
+    {% if user|uses_attendance %}
+    <a class="qa-tile tone-green" href="{% url 'attendance:home' %}">{% icon "check" %}<span>Attendance</span></a>
+    {% if user|can_check_in %}<a class="qa-tile tone-orange" href="{% url 'attendance:desk' %}">{% icon "id" %}<span>Check-in desk</span></a>{% endif %}
+    {% endif %}
+    {% if user|uses_followup %}
+    <a class="qa-tile tone-blue" href="{% url 'followup:list' %}">{% icon "phone" %}<span>Follow-up</span></a>
+    <a class="qa-tile tone-gold" href="{% url 'birthdays:list' %}">{% icon "gift" %}<span>Birthdays</span></a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a class="qa-tile tone-teal" href="{% url 'baptism:list' %}">{% icon "droplet" %}<span>Baptism</span></a>
+    {% endif %}
+    {% if user|uses_foundation %}
+    <a class="qa-tile tone-purple" href="{% url 'foundation:list' %}">{% icon "book-open" %}<span>Foundation School</span></a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a class="qa-tile tone-orange" href="{% url 'cards:list' %}">{% icon "id" %}<span>Member cards</span></a>
+    {% endif %}
+    {% if user|uses_partnership %}
+    <a class="qa-tile tone-gold" href="{% url 'partnership:add' %}">{% icon "plus" %}<span>Record partnership</span></a>
+    <a class="qa-tile tone-red" href="{% url 'partnership:summary' %}">{% icon "gift" %}<span>Partnership</span></a>
+    {% endif %}
+    {% if user|uses_finance %}
+    <a class="qa-tile tone-green" href="{% url 'finance:add' %}">{% icon "plus" %}<span>Record money</span></a>
+    <a class="qa-tile tone-blue" href="{% url 'finance:list' %}">{% icon "briefcase" %}<span>Finance entries</span></a>
+    <a class="qa-tile tone-purple" href="{% url 'finance:summary' %}">{% icon "clipboard" %}<span>Monthly summary</span></a>
+    {% endif %}
+    {% if user|uses_partnership %}
+    <a class="qa-tile tone-teal" href="{% url 'messaging:compose' %}">{% icon "message" %}<span>New message</span></a>
+    {% endif %}
+    {% if user|uses_cell_reports %}
+    <a class="qa-tile tone-red" href="{% url 'cellreports:list' %}">{% icon "clipboard" %}<span>Cell reports</span></a>
+    {% endif %}
+    {% if is_church_staff %}
+    <a class="qa-tile tone-gold" href="{% url 'awards:board' %}">{% icon "gift" %}<span>Awards</span></a>
+    {% endif %}
+  </div>
+</section>

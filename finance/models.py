@@ -22,6 +22,7 @@ class Category(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices)
     is_active = models.BooleanField(default=True)
     needs_purpose = models.BooleanField(default=False, help_text="Entries in this category must state a purpose (e.g. Special seed).")
+    is_partnership = models.BooleanField(default=False, help_text="Entries must choose a partnership arm (local or ministry).")
 
     class Meta:
         ordering = ["kind", "name"]
@@ -77,6 +78,14 @@ class Transaction(models.Model):
     count_sheet = models.ForeignKey("finance.CountSheet", null=True, blank=True, editable=False,
                                     on_delete=models.PROTECT, related_name="transactions")
     receipt = models.ImageField(upload_to="receipts/%Y/%m/", blank=True)
+    arm = models.ForeignKey("partnership.Arm", null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+                            verbose_name="Partnership arm")
+    cell = models.ForeignKey("structure.Cell", null=True, blank=True, on_delete=models.PROTECT,
+                             related_name="finance_entries", verbose_name="Came through cell")
+    cell_report = models.ForeignKey("cellreports.CellReport", null=True, blank=True, editable=False,
+                                    on_delete=models.SET_NULL, related_name="finance_entries")
+    partnership = models.ForeignKey("partnership.Partnership", null=True, blank=True, editable=False,
+                                    on_delete=models.SET_NULL, related_name="+")
 
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, editable=False,
@@ -105,6 +114,12 @@ class Transaction(models.Model):
     def kind(self):
         return self.category.kind
 
+    @property
+    def source(self):
+        if self.cell_id or self.cell_report_id:
+            return "cell"
+        return "count" if self.count_sheet_id else "direct"
+
     def clean(self):
         self.purpose = (self.purpose or "").strip()
         if self.category_id and self.category.needs_purpose and not self.purpose:
@@ -113,6 +128,15 @@ class Transaction(models.Model):
             raise ValidationError("Category belongs to another church.")
         if self.person_id and self.person.church_id != self.church_id:
             raise ValidationError("Member belongs to another church.")
+        if self.cell_id and self.cell.church_id != self.church_id:
+            raise ValidationError("Cell belongs to another church.")
+        if self.category_id and self.category.is_partnership:
+            if not self.arm_id:
+                raise ValidationError({"arm": "Choose the partnership arm. It tells us whether this is local or ministry."})
+            if not (self.person_id or self.cell_id):
+                raise ValidationError("Choose the member or the cell that gave this partnership.")
+        elif self.arm_id:
+            raise ValidationError({"arm": "Only partnership entries have an arm."})
         if self.date and self.church_id and period_is_closed(self.church_id, self.date):
             raise ValidationError("That month is closed. Record a correction in the current month.")
 

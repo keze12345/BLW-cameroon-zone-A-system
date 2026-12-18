@@ -169,6 +169,15 @@ class LoginsView(LoginRequiredMixin, TemplateView):
         person = leaders.get(request.POST.get("person"))
         if person is None:
             raise Http404
+        if request.POST.get("action") == "toggle":
+            user = person.user
+            if user is None or user.is_superuser or user.pk == request.user.pk:
+                raise PermissionDenied
+            user.is_active = not user.is_active
+            user.save(update_fields=["is_active"])
+            state = "enabled" if user.is_active else "disabled"
+            messages.success(request, f"The login for {person.full_name} was {state}.")
+            return redirect("leaders:logins")
         password = request.POST.get("password", "")
         if person.user:
             if person.user.is_superuser:

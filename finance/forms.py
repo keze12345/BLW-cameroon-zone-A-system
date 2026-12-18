@@ -6,10 +6,15 @@ from people.models import Person
 from .models import Category, Transaction
 
 
+from partnership.models import Arm  # noqa: E402
+from structure.models import Cell  # noqa: E402
+
+
 class TransactionForm(forms.ModelForm):
     class Meta:
         model = Transaction
-        fields = ["category", "amount", "date", "method", "reference", "person", "purpose", "note", "receipt"]
+        fields = ["category", "arm", "amount", "date", "method", "reference", "cell", "person",
+                  "purpose", "note", "receipt"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
     def __init__(self, *args, user, **kwargs):
@@ -22,6 +27,31 @@ class TransactionForm(forms.ModelForm):
         person.queryset = Person.objects.filter(church=user.church)
         person.label_from_instance = lambda p: p.full_name
         person.required = False
+        from partnership.models import Arm
+        from structure.models import Cell
+        from .services import ensure_categories
+        ensure_categories(user.church)
+        arm = self.fields["arm"]
+        arm.queryset = Arm.objects.filter(Q(is_active=True) | Q(pk=self.instance.arm_id))
+        arm.required = False
+        arm.label = "Partnership arm"
+        arm.help_text = "Local partnership maintains this church. Ministry partnership is for the wider ministry."
+        cell = self.fields["cell"]
+        cell.queryset = Cell.objects.filter(church=user.church).filter(
+            Q(is_active=True) | Q(pk=self.instance.cell_id))
+        cell.required = False
+        cell.empty_label = "Directly to the church"
+        cell.label = "Came through cell"
+
+    def clean(self):
+        data = super().clean()
+        category = data.get("category")
+        if category is not None:
+            if category.is_partnership and not data.get("arm"):
+                self.add_error("arm", "Choose the partnership arm. It decides whether this is local or ministry.")
+            elif not category.is_partnership:
+                data["arm"] = None
+        return data
 
 
 from .models import CountLine, CountSheet  # noqa: E402
@@ -41,7 +71,8 @@ class CountSheetForm(forms.ModelForm):
         self.church = user.church
         self.fields["service"].queryset = Service.objects.filter(church=user.church).order_by("-date")[:30]
         self.fields["service"].required = False
-        self.categories = list(Category.objects.filter(church=user.church, kind="income", is_active=True))
+        self.categories = list(Category.objects.filter(church=user.church, kind="income", is_active=True,
+                                                       is_partnership=False))
         existing = {}
         if self.instance.pk:
             for l in self.instance.lines.all():

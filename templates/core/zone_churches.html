@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% block title %}Churches · {{ brand.name }}{% endblock %}
+{% block page_title %}Zone{% endblock %}
+{% block content %}
+{% include "core/_zone_tabs.html" %}
+<div class="page-header"><h1>Churches in {{ node.name }}</h1>
+  <p class="muted">Creating a church also creates a login for its pastor and gives it the standard Finance categories.</p></div>
+
+<form method="post" class="card section-gap">
+  {% csrf_token %}
+  <h2 class="card-title">Add a church</h2>
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "partials/_field.html" with field=field %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Create church</button>
+</form>
+
+<div class="card section-gap register-wrap">
+  <table class="register">
+    <thead><tr><th>Church</th><th>City</th><th>Pastor</th><th>People</th></tr></thead>
+    <tbody>
+      {% for r in rows %}<tr><td><strong>{{ r.church.name }}</strong></td><td>{{ r.church.city|default:"—" }}</td><td>{{ r.pastors }}</td><td>{{ r.people }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">No churches yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

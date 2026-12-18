@@ -1,0 +1,178 @@
+--- core/deletion.py ---
+"""One reusable 'are you sure?' screen for deleting records safely."""
+from django.apps import apps
+from django.contrib import messages
+from django.contrib.admin.utils import NestedObjects
+from django.db import router, transaction
+from django.db.models import ProtectedError
+from django.http import Http404
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.views.generic import TemplateView
+
+from .permissions import STAFF_ROLES, ChurchStaffRequiredMixin
+
+# key -> what it is, how it is scoped to a church, and the gentle alternative to deleting
+REGISTRY = {
+    "person": {"model": "people.Person", "church": "church", "noun": "person", "back": "people:list",
+               "soft": ("status", "inactive"), "soft_label": "Deactivate", "login": "user"},
+    "senior-cell": {"model": "structure.SeniorCell", "church": "church", "noun": "senior cell",
+                    "back": "structure:overview", "soft": ("is_active", False), "soft_label": "Archive"},
+    "cell": {"model": "structure.Cell", "church": "church", "noun": "cell",
+             "back": "structure:overview", "soft": ("is_active", False), "soft_label": "Archive"},
+    "department": {"model": "structure.Department", "church": "church", "noun": "department",
+                   "back": "structure:departments", "soft": ("is_active", False), "soft_label": "Archive"},
+    "batch": {"model": "foundation.Batch", "church": "church", "noun": "Foundation School batch",
+              "back": "foundation:list"},
+    "baptism": {"model": "baptism.Baptism", "church": "church", "noun": "baptism record",
+                "back": "baptism:list"},
+}
+
+
+class ConfirmDeleteView(ChurchStaffRequiredMixin, TemplateView):
+    template_name = "core/confirm_delete.html"
+
+    def load(self):
+        entry = REGISTRY.get(self.kwargs["key"])
+        if entry is None:
+            raise Http404
+        model = apps.get_model(entry["model"])
+        obj = model.objects.filter(pk=self.kwargs["pk"], **{entry["church"]: self.request.user.church}).first()
+        if obj is None:
+            raise Http404
+        return entry, obj
+
+    @staticmethod
+    def impact(obj):
+        """What deleting would erase, and what (if anything) blocks it."""
+        collector = NestedObjects(using=router.db_for_write(obj.__class__))
+        collector.collect([obj])
+        rows = [(str(m._meta.verbose_name_plural), len(items))
+                for m, items in collector.data.items()
+                if m is not obj.__class__ and not m._meta.auto_created and len(items)]
+        rows.sort(key=lambda r: -r[1])
+        blocked = {}
+        for item in collector.protected:
+            name = str(item._meta.verbose_name_plural)
+            blocked[name] = blocked.get(name, 0) + 1
+        return rows, sorted(blocked.items())
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        entry, obj = self.load()
+        rows, blocked = self.impact(obj)
+        soft = entry.get("soft")
+        ctx.update(
+            entry=entry, obj=obj, rows=rows, blocked=blocked,
+            back=reverse(entry["back"]),
+            soft_available=bool(soft) and getattr(obj, soft[0]) != soft[1],
+            soft_done=bool(soft) and getattr(obj, soft[0]) == soft[1],
+            soft_label=entry.get("soft_label", ""),
+        )
+        return ctx
+
+    def post(self, request, *args, **kwargs):
+        entry, obj = self.load()
+        name, action = str(obj), request.POST.get("action")
+
+        if action == "soft" and entry.get("soft"):
+            field, value = entry["soft"]
+            setattr(obj, field, value)
+            obj.save(update_fields=[field])
+            messages.success(request, f"{name} was {entry['soft_label'].lower()}d.")
+            return redirect(entry["back"])
+
+        if action == "delete":
+            if request.POST.get("confirm") != "on":
+                messages.error(request, "Tick the box to confirm that you want to delete this permanently.")
+                return redirect(request.path)
+            if self.impact(obj)[1]:
+                messages.error(request, "Other records depend on this, so it cannot be deleted.")
+                return redirect(request.path)
+            login = getattr(obj, entry["login"], None) if entry.get("login") else None
+            if login and login.pk == request.user.pk:
+                messages.error(request, "You cannot delete your own account.")
+                return redirect(request.path)
+            try:
+                with transaction.atomic():
+                    obj.delete()
+                    if login and not login.is_superuser and login.role not in STAFF_ROLES:
+                        login.delete()
+            except ProtectedError:
+                messages.error(request, "Other records depend on this, so it cannot be deleted.")
+                return redirect(request.path)
+            messages.success(request, f"{name} was deleted permanently.")
+            return redirect(entry["back"])
+
+        return redirect(request.path)
+--- partnership urls and templates ---
+from django.urls import path
+
+from . import views
+
+app_name = "partnership"
+
+urlpatterns = [
+    path("records/<str:kind>/<int:pk>/", views.RecordsView.as_view(), name="records"),
+    path("", views.DashboardView.as_view(), name="summary"),
+    path("new/", views.PartnershipCreateView.as_view(), name="add"),
+    path("<int:pk>/edit/", views.PartnershipUpdateView.as_view(), name="edit"),
+    path("arms/", views.ArmCreateView.as_view(), name="arms"),
+    path("arms/<int:pk>/", views.ArmUpdateView.as_view(), name="arm_edit"),
+]
+arms.html
+form.html
+records.html
+summary.html
+--- cellreports urls ---
+from django.urls import path
+
+from . import pages, views
+
+app_name = "cellreports"
+
+urlpatterns = [
+    path("", pages.ReportListView.as_view(), name="list"),
+    path("new/", views.NewReportView.as_view(), name="new"),
+    path("<int:pk>/", pages.ReportDetailView.as_view(), name="detail"),
+    path("<int:pk>/edit/", views.EditReportView.as_view(), name="edit"),
+    path("<int:pk>/approve/", views.ApproveView.as_view(), name="approve"),
+    path("<int:pk>/remark/", views.RemarkView.as_view(), name="remark"),
+]
+--- messages app ---
+admin.py
+apps.py
+forms.py
+__init__.py
+migrations
+models.py
+__pycache__
+tests.py
+urls.py
+views.py
+./messaging/models.py:5:class Message(models.Model):
+from django.urls import path
+
+from . import views
+
+app_name = "messaging"
+
+urlpatterns = [
+    path("", views.MessageListView.as_view(), name="list"),
+    path("new/", views.ComposeView.as_view(), name="compose"),
+    path("<int:pk>/", views.QueueView.as_view(), name="queue"),
+    path("send/<int:pk>/", views.OpenWhatsAppView.as_view(), name="open"),
+]
+--- leader logins ---
+./leaders/urls.py:5:app_name = "leaders"
+./structure/urls.py:21:    path("leaders/", views.LeadersView.as_view(), name="leaders"),
+./config/urls.py:14:    path("leaders/", include("leaders.urls")),
+--- the delete buttons already in use (example) ---
+templates/baptism/list.html:39:      {% if is_church_staff %}<a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'baptism' r.pk %}">Delete</a>{% endif %}
+templates/foundation/batch_detail.html:14:    {% if is_staff %}<a class="btn btn-ghost" href="{% url 'confirm_delete' 'batch' batch.pk %}">Delete</a>{% endif %}
+templates/foundation/batch_list.html:38:      {% if is_staff %}<a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'batch' batch.pk %}">Delete</a>{% endif %}
+templates/people/person_detail.html:24:      {% if is_church_staff %}<a class="btn btn-ghost" href="{% url 'confirm_delete' 'person' person.pk %}">Delete</a>{% endif %}
+templates/people/person_list.html:63:            {% if is_church_staff %}<a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'person' p.pk %}">Delete</a>{% endif %}
+templates/structure/cell_detail.html:19:    <a class="btn btn-ghost" href="{% url 'confirm_delete' 'cell' cell.pk %}">Delete</a>
+templates/structure/senior_cells.html:22:      <a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'senior-cell' sc.pk %}">Delete</a>
+templates/structure/department_detail.html:19:    <a class="btn btn-ghost" href="{% url 'confirm_delete' 'department' department.pk %}">Delete</a>

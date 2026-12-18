@@ -9,6 +9,7 @@
     <p class="muted">Showing {{ paginator.count }} {{ paginator.count|pluralize:"person,people" }}{% if q %} for “{{ q }}”{% endif %}</p>
   </div>
   <div class="actions">
+    {% if is_church_staff %}<a class="btn btn-ghost" href="{% url 'import_people' %}">Import</a>{% endif %}
     <a class="btn btn-ghost" href="{% url 'people:add' %}">{% icon "plus" %} Add person</a>
     <a class="btn btn-primary" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>
   </div>
@@ -58,6 +59,8 @@
           <div class="row-actions">
             {% if p.tel_link %}<a class="icon-btn" href="{{ p.tel_link }}" aria-label="Call {{ p.full_name }}">{% icon "phone" %}</a>{% endif %}
             {% if p.whatsapp_link %}<a class="icon-btn" href="{{ p.whatsapp_link }}" target="_blank" rel="noopener" aria-label="WhatsApp {{ p.full_name }}">{% icon "message" %}</a>{% endif %}
+            <a class="icon-btn" href="{% url 'people:edit' p.pk %}" aria-label="Edit {{ p.full_name }}">{% icon "edit" %}</a>
+            {% if is_church_staff %}<a class="btn btn-ghost btn-sm" href="{% url 'confirm_delete' 'person' p.pk %}">Delete</a>{% endif %}
           </div>
         </td>
       </tr>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block body %}
+<div class="app">
+  {% include "partials/_sidebar.html" %}
+  <div class="backdrop" data-backdrop></div>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="menu-toggle" data-menu-toggle
+              aria-controls="sidebar" aria-expanded="false" aria-label="Toggle menu">&#9776;</button>
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="topbar-user">
+        {% if is_church_staff %}<a class="btn btn-primary btn-sm header-action" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>{% endif %}
+        <span class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+        <div class="topbar-user-meta">
+          <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="user-role">{{ user.get_role_display }}</div>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+        </form>
+      </div>
+    </header>
+    <main class="content">
+      {% include "partials/_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

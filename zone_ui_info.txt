@@ -1,0 +1,76 @@
+--- templates/layouts/app.html ---
+{% extends "base.html" %}
+{% load static ui %}
+{% block body %}
+<div class="app">
+  {% include "partials/_sidebar.html" %}
+  <div class="backdrop" data-backdrop></div>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="menu-toggle" data-menu-toggle
+              aria-controls="sidebar" aria-expanded="false" aria-label="Toggle menu">&#9776;</button>
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="topbar-user">
+        {% if is_church_staff %}<a class="btn btn-primary btn-sm header-action" href="{% url 'people:first_timer' %}">{% icon "user-plus" %} Add first-timer</a>{% endif %}
+        <span class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+        <div class="topbar-user-meta">
+          <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="user-role">{{ user.get_role_display }}</div>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+        </form>
+      </div>
+    </header>
+    <main class="content">
+      {% include "partials/_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+--- core/context_processors.py ---
+from django.conf import settings
+
+from .permissions import is_church_staff
+
+
+def brand(request):
+    return {
+        "brand": settings.BRAND,
+        "is_church_staff": is_church_staff(request.user),
+    }
+--- login redirect settings ---
+143:LOGIN_URL = "login"
+144:LOGIN_REDIRECT_URL = "home"
+145:LOGOUT_REDIRECT_URL = "login"
+--- config/urls.py ---
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("accounts/", include("django.contrib.auth.urls")),
+    path("people/", include("people.urls")),
+    path("structure/", include("structure.urls")),
+    path("foundation/", include("foundation.urls")),
+    path("baptism/", include("baptism.urls")),
+    path("partnership/", include("partnership.urls")),
+    path("leaders/", include("leaders.urls")),
+    path("messages/", include("messaging.urls")),
+    path("attendance/", include("attendance.urls")),
+    path("cards/", include("cards.urls")),
+    path("cell-reports/", include("cellreports.urls")),
+    path("follow-up/", include("followup.urls")),
+    path("birthdays/", include("birthdays.urls")),
+    path("finance/", include("finance.urls")),
+    path("awards/", include("awards.urls")),
+    path("", include("core.urls")),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+--- the dashboard view ---

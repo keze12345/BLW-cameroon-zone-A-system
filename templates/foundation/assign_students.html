@@ -1,0 +1,67 @@
+{% extends "layouts/app.html" %}
+{% block title %}Assign students · Foundation School · {{ brand.name }}{% endblock %}
+{% block page_title %}Foundation School{% endblock %}
+{% block content %}
+{% include "foundation/_nav.html" %}
+<div class="page-header"><h1>Assign students to classes</h1>
+  <p class="muted">Place each student in a class and under one of its teachers. A class with one teacher assigns that teacher automatically.</p></div>
+{% include "foundation/_picker.html" %}
+
+{% if batch %}
+{% if not groups %}<div class="notice">This batch has no classes. <a href="{% url 'foundation:classes' %}?batch={{ batch.pk }}">Add classes first</a>.</div>{% else %}
+<div class="chips">
+  <a class="chip {% if not show %}is-active{% endif %}" href="?batch={{ batch.pk }}">All <span>{{ total }}</span></a>
+  <a class="chip {% if show == 'unassigned' %}is-active{% endif %}" href="?batch={{ batch.pk }}&show=unassigned">Unassigned <span>{{ unassigned }}</span></a>
+</div>
+
+<form method="post" class="card section-gap">
+  {% csrf_token %}<input type="hidden" name="batch" value="{{ batch.pk }}">
+  <div class="actions">
+    <select name="bulk_group" aria-label="Move selected students to">
+      <option value="">Move selected to…</option>
+      {% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-ghost" type="submit" name="action" value="bulk">Move selected</button>
+  </div>
+  <div class="register-wrap"><table class="register">
+    <tr><th></th><th>Student</th><th>Class</th><th>Teacher</th></tr>
+    {% for e in rows %}
+    <tr>
+      <td><input type="checkbox" name="sel" value="{{ e.pk }}" aria-label="Select {{ e.person.full_name }}"></td>
+      <td>{{ e.person.full_name }}</td>
+      <td><select name="group_{{ e.pk }}" data-group>
+        <option value="">Unassigned</option>
+        {% for g in groups %}<option value="{{ g.pk }}" {% if e.group_id == g.pk %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+      </select></td>
+      <td><select name="teacher_{{ e.pk }}" data-teacher>
+        <option value="">Automatic / none</option>
+        {% for t, gids in teacher_opts %}<option value="{{ t.pk }}" data-groups="{{ gids }}" {% if e.teacher_id == t.pk %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+      </select></td>
+    </tr>
+    {% empty %}<tr><td colspan="4" class="muted">No students to show.</td></tr>{% endfor %}
+  </table></div>
+  {% if rows %}<button class="btn btn-primary" type="submit" name="action" value="assign">Save placements</button>{% endif %}
+</form>
+
+<script>
+(function () {
+  function refresh(row) {
+    var g = row.querySelector("[data-group]"), t = row.querySelector("[data-teacher]");
+    if (!g || !t) return;
+    var key = "," + g.value + ",";
+    Array.prototype.forEach.call(t.options, function (o) {
+      if (!o.value) return;
+      var ok = g.value && o.getAttribute("data-groups").indexOf(key) !== -1;
+      o.hidden = !ok; o.disabled = !ok;
+      if (!ok && o.selected) t.value = "";
+    });
+  }
+  document.querySelectorAll("tr").forEach(function (row) {
+    var g = row.querySelector("[data-group]");
+    if (g) { g.addEventListener("change", function () { refresh(row); }); refresh(row); }
+  });
+})();
+</script>
+{% endif %}
+{% endif %}
+{% endblock %}
