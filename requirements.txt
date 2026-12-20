@@ -1,3 +1,7 @@
 Django==5.2.19
+dj-database-url
+gunicorn
 Pillow
+psycopg[binary]
 qrcode[pil]
+whitenoise
